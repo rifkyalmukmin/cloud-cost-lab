@@ -338,3 +338,62 @@ export async function getBudget(): Promise<BudgetStatus> {
 export async function getForecast(): Promise<ForecastResponse> {
   return fetchApi<ForecastResponse>("/api/forecast");
 }
+
+export interface SavingsBucket {
+  count: number;
+  total_savings?: number;
+  label?: string;
+}
+
+export interface SavingsSummary {
+  potential: SavingsBucket;
+  approved: SavingsBucket;
+  implemented: SavingsBucket;
+  verified: SavingsBucket;
+  rejected: { count: number };
+  total_realized_savings: number;
+  total_potential_savings: number;
+}
+
+export interface AuditEntry {
+  timestamp: string;
+  action: string;
+  recommendation_id: string;
+  actor: string;
+  reason?: string;
+  cost_before?: number;
+  cost_after?: number;
+  realized_savings?: number;
+}
+
+export async function getSavingsSummary(): Promise<SavingsSummary> {
+  return fetchApi<SavingsSummary>("/api/savings");
+}
+
+export async function getAuditLog(): Promise<{ audit_log: AuditEntry[]; total: number }> {
+  return fetchApi<{ audit_log: AuditEntry[]; total: number }>("/api/savings/audit-log");
+}
+
+export interface AdvisorAnswer {
+  summary: string;
+  evidence: string | null;
+  likely_cause: string | null;
+  recommendation: string | null;
+  potential_savings: number | null;
+  risk: string | null;
+  confidence: string | null;
+  safety_note?: string;
+}
+
+export async function askAdvisor(question: string): Promise<AdvisorAnswer> {
+  const res = await fetch(`${API_BASE}/api/ai/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, `API error: ${res.status} ${res.statusText}`);
+  }
+  return res.json();
+}

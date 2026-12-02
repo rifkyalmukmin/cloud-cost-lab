@@ -10,8 +10,10 @@ const LINKS = [
   { href: "/utilization", label: "Utilization" },
   { href: "/recommendations", label: "Recommendations" },
   { href: "/approvals", label: "Approvals" },
+  { href: "/savings", label: "Savings" },
   { href: "/budget", label: "Budget" },
   { href: "/forecast", label: "Forecast" },
+  { href: "/ai", label: "Advisor" },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
