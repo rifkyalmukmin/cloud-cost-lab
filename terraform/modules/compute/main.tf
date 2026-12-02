@@ -23,8 +23,13 @@ resource "google_compute_instance" "api" {
   }
 
   service_account {
-    email  = var.service_account_email
-    scopes = ["cloud-platform"]
+    email = var.service_account_email
+    # The attached service account is the authorization boundary.
+    # This token can write logs and read Monitoring, not every GCP API.
+    scopes = [
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring.read",
+    ]
   }
 
   scheduling {

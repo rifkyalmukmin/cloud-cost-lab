@@ -98,6 +98,15 @@ class TestCostAdvisor:
         result = advisor.analyze("What caused the cost anomaly?")
         assert "summary" in result
         assert "confidence" in result
+        assert "anomal" in result["summary"].lower()
+
+    def test_spike_question_uses_anomaly_analysis(self, advisor):
+        result = advisor.analyze("What caused the cost spike?")
+        assert "anomal" in result["summary"].lower()
+
+    def test_optimize_first_is_priority_not_idle(self, advisor):
+        result = advisor.analyze("Which resource should I optimize first?")
+        assert "priority" in result["summary"].lower()
 
     def test_forecast_question(self, advisor):
         result = advisor.analyze("What is my cost forecast for next month?")
