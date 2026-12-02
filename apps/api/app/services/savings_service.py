@@ -28,6 +28,7 @@ _LIFECYCLE_FIELDS = (
     "cost_before",
     "cost_after",
     "realized_savings",
+    "verified_by",
 )
 
 
@@ -48,6 +49,7 @@ class SavingsService:
         # First recommendation: VERIFIED (realized savings)
         if len(recs) > 1:
             rec = recs[0]
+            observed_after = _observed_cost_after(rec["current_cost"], rec["potential_cost"])
             self._recommendations_state[rec["id"]] = {
                 **rec,
                 "status": "VERIFIED",
@@ -56,13 +58,23 @@ class SavingsService:
                 "implemented_at": "2026-08-12T09:30:00Z",
                 "implemented_by": "rifky",
                 "verified_at": "2026-08-20T10:00:00Z",
+                "verified_by": "rifky",
                 "cost_before": rec["current_cost"],
-                "cost_after": rec["potential_cost"],
-                "realized_savings": round(rec["current_cost"] - rec["potential_cost"], 2),
+                "cost_after": observed_after,
+                "realized_savings": round(rec["current_cost"] - observed_after, 2),
             }
             self._audit_log.append({"timestamp": "2026-08-10T14:00:00Z", "action": "APPROVED", "recommendation_id": rec["id"], "actor": "rifky"})
             self._audit_log.append({"timestamp": "2026-08-12T09:30:00Z", "action": "IMPLEMENTED", "recommendation_id": rec["id"], "actor": "rifky"})
-            self._audit_log.append({"timestamp": "2026-08-20T10:00:00Z", "action": "VERIFIED", "recommendation_id": rec["id"], "actor": "system"})
+            self._audit_log.append({
+                "timestamp": "2026-08-20T10:00:00Z",
+                "action": "VERIFIED",
+                "recommendation_id": rec["id"],
+                "actor": "rifky",
+                "reason": "Observed post-change cost, not the estimate",
+                "cost_before": rec["current_cost"],
+                "cost_after": observed_after,
+                "realized_savings": round(rec["current_cost"] - observed_after, 2),
+            })
 
         # Second recommendation: IMPLEMENTED (awaiting verification)
         if len(recs) > 2:
@@ -198,8 +210,9 @@ class SavingsService:
         self._persist()
         return rec
 
-    def verify(self, rec_id: str, cost_after: float) -> dict:
+    def verify(self, rec_id: str, cost_after: float, actor: str) -> dict:
         """Verify savings with actual post-change cost data."""
+        actor = _require_principal_name(actor)
         if cost_after < 0 or cost_after != cost_after or cost_after == float("inf"):
             raise ValueError("cost_after must be >= 0")
         rec = self._get_or_create_state(rec_id)
@@ -214,10 +227,11 @@ class SavingsService:
 
         rec["status"] = "VERIFIED"
         rec["verified_at"] = now
+        rec["verified_by"] = actor
         rec["cost_after"] = cost_after
         rec["realized_savings"] = realized
         self._recommendations_state[rec_id] = rec
-        self._audit_log.append({"timestamp": now, "action": "VERIFIED", "recommendation_id": rec_id, "actor": "system", "cost_before": cost_before, "cost_after": cost_after, "realized_savings": realized})
+        self._audit_log.append({"timestamp": now, "action": "VERIFIED", "recommendation_id": rec_id, "actor": actor, "cost_before": cost_before, "cost_after": cost_after, "realized_savings": realized})
         self._persist()
         return rec
 
@@ -274,6 +288,14 @@ class SavingsService:
             return None
         self._recommendations_state[rec_id] = rec
         return rec
+
+
+def _observed_cost_after(current_cost: float, potential_cost: float) -> float:
+    """Demo observation that must not be a copy of the estimate."""
+    observed = round(float(current_cost) * 0.55, 2)
+    if observed == round(float(potential_cost), 2):
+        observed = round(observed + 1.25, 2)
+    return observed
 
 
 def _require_principal_name(actor: str) -> str:

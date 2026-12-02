@@ -93,20 +93,18 @@ Get savings summary across all stages.
 }
 ```
 
+Mutations require `Authorization: Bearer <API_TOKEN>`. The actor is `API_PRINCIPAL`. The body cannot set it.
+
 ### POST /api/savings/{id}/approve
-```json
-{"actor": "rifky"}
-```
+No body.
 
 ### POST /api/savings/{id}/reject
 ```json
-{"actor": "rifky", "reason": "Resource needed for load test"}
+{"reason": "Resource needed for load test"}
 ```
 
 ### POST /api/savings/{id}/implement
-```json
-{"actor": "rifky"}
-```
+No body.
 
 ### POST /api/savings/{id}/verify
 ```json
@@ -131,7 +129,7 @@ Full audit trail of all lifecycle transitions.
       "timestamp": "2026-08-26T12:00:00Z",
       "action": "VERIFIED",
       "recommendation_id": "abc123",
-      "actor": "system",
+      "actor": "rifky",
       "cost_before": 24.0,
       "cost_after": 2.4,
       "realized_savings": 21.6

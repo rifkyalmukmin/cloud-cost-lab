@@ -85,7 +85,7 @@ class TestSavingsLifecycle:
         rec_id = recs[0]["id"]
         fresh_service.approve(rec_id, "eng")
         fresh_service.implement(rec_id, "eng")
-        fresh_service.verify(rec_id, 5.0)
+        fresh_service.verify(rec_id, 5.0, "eng")
         with pytest.raises(ValueError, match="Cannot reject"):
             fresh_service.reject(rec_id, "mgr", "too late")
 
@@ -110,17 +110,19 @@ class TestSavingsLifecycle:
         cost_before = recs[0]["current_cost"]
         fresh_service.approve(rec_id, "eng")
         fresh_service.implement(rec_id, "eng")
-        result = fresh_service.verify(rec_id, 5.0)
+        result = fresh_service.verify(rec_id, 5.0, "eng")
         assert result["status"] == "VERIFIED"
         assert result["cost_after"] == 5.0
+        assert result["verified_by"] == "eng"
         assert result["realized_savings"] == round(cost_before - 5.0, 2)
+        assert fresh_service.get_audit_log()[0]["actor"] == "eng"
 
     def test_cannot_verify_non_implemented(self, fresh_service):
         recs = recommendation_service.generate_recommendations()
         rec_id = recs[0]["id"]
         fresh_service.approve(rec_id, "eng")
         with pytest.raises(ValueError, match="must be IMPLEMENTED"):
-            fresh_service.verify(rec_id, 5.0)
+            fresh_service.verify(rec_id, 5.0, "eng")
 
     def test_full_lifecycle(self, fresh_service):
         recs = recommendation_service.generate_recommendations()
@@ -139,7 +141,7 @@ class TestSavingsLifecycle:
         assert state["status"] == "IMPLEMENTED"
         assert state["cost_before"] == cost_before
 
-        fresh_service.verify(rec_id, 3.0)
+        fresh_service.verify(rec_id, 3.0, "eng")
         state = fresh_service.get_recommendation_state(rec_id)
         assert state["status"] == "VERIFIED"
         assert state["realized_savings"] == round(cost_before - 3.0, 2)
@@ -156,7 +158,7 @@ class TestSavingsLifecycle:
 
         fresh_service.approve(rec_id, "eng")
         fresh_service.implement(rec_id, "eng")
-        result = fresh_service.verify(rec_id, cost_after)
+        result = fresh_service.verify(rec_id, cost_after, "eng")
 
         assert result["cost_before"] == cost_before
         assert result["cost_after"] == cost_after
@@ -181,6 +183,14 @@ class TestSavingsSummary:
     def test_verified_label(self, service):
         summary = service.get_savings_summary()
         assert "REALIZED" in summary["verified"]["label"]
+
+    def test_seeded_realized_is_an_observation_not_the_estimate(self, service):
+        verified = [item for item in service.list_recommendations() if item["status"] == "VERIFIED"]
+        assert verified
+        for item in verified:
+            assert item["cost_after"] != item["potential_cost"]
+            assert item["verified_by"] == "rifky"
+            assert item["realized_savings"] == round(item["cost_before"] - item["cost_after"], 2)
 
     def test_realized_only_for_verified(self, service):
         summary = service.get_savings_summary()
@@ -285,6 +295,21 @@ class TestSavingsAuth:
             json={"cost_after": -1},
         )
         assert response.status_code == 422
+
+    def test_verify_records_the_principal(self, client):
+        recs = client.get("/api/recommendations").json()["recommendations"]
+        implemented = next((item for item in recs if item["status"] == "IMPLEMENTED"), None)
+        if implemented is None:
+            pytest.skip("No implemented recommendation")
+        response = client.post(
+            f"/api/savings/{implemented['id']}/verify",
+            json={"cost_after": 1.5},
+        )
+        assert response.status_code == 200
+        assert response.json()["verified_by"] == "test-user"
+        audit = client.get("/api/savings/audit-log").json()["audit_log"]
+        verified = next(entry for entry in audit if entry["action"] == "VERIFIED" and entry["recommendation_id"] == implemented["id"])
+        assert verified["actor"] == "test-user"
 
     def test_reject_reason_length(self, client):
         recs = client.get("/api/recommendations").json()["recommendations"]

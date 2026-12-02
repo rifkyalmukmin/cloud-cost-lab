@@ -95,10 +95,10 @@ def implement_recommendation(
 def verify_recommendation(
     recommendation_id: str,
     body: VerifyRequest,
-    _principal: str = Depends(require_principal),
+    principal: str = Depends(require_principal),
 ):
     """Verify savings with actual post-change cost data."""
     try:
-        return savings_service.verify(recommendation_id, body.cost_after)
+        return savings_service.verify(recommendation_id, body.cost_after, principal)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
