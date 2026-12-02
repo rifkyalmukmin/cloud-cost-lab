@@ -122,6 +122,40 @@ Cloud Cost Lab aggregates cloud cost and resource utilization data, detects wast
 
 ## Demo
 
+Screenshots below are from the local demo. The snapshot date is 26 Aug 2026, and the API status in the header reads healthy.
+
+### Overview
+
+![Overview showing current month spend of $534.06, a 7.8% increase, a $636.77 projection, and the daily cost trend](docs/screenshots/01-overview.png)
+
+### Cost explorer
+
+![Cost explorer with the daily trend and breakdowns by service, project, and environment](docs/screenshots/02-cost-explorer.png)
+
+### Resources
+
+![Resource inventory with monthly cost, CPU, memory, and potential savings](docs/screenshots/03-resources.png)
+
+### Utilization
+
+![Utilization summary and the cost versus CPU chart](docs/screenshots/04-utilization.png)
+
+### Recommendations
+
+![Recommendations led by an idle development VM with $21.60 per month estimated savings](docs/screenshots/05-recommendations.png)
+
+### Savings
+
+![Savings cards separating open potential from $10.80 of realized savings, plus the audit log](docs/screenshots/06-savings.png)
+
+### Forecast
+
+![30-day forecast with an expected value and a lower and upper bound](docs/screenshots/07-forecast.png)
+
+### Budget
+
+![Budget page showing a $500 limit, current spend of $534.06, and an exceeded status](docs/screenshots/08-budget.png)
+
 ### Quick Start (Demo Mode — no GCP needed)
 
 ```bash
