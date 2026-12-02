@@ -206,6 +206,29 @@ def _audit_to_dict(row: AuditLogRow) -> dict:
     return entry
 
 
+def load_cost_aggregates(engine) -> list[dict]:
+    """Return stored daily aggregates. An empty list means nothing has been seeded."""
+    session = sessionmaker(bind=engine)()
+    try:
+        rows = session.query(CostDailyAggregate).order_by(CostDailyAggregate.usage_date.asc()).all()
+        return [
+            {
+                "usage_date": row.usage_date,
+                "project_id": row.project_id,
+                "service_id": row.service_id,
+                "project_name": row.project_name,
+                "service_name": row.service_name,
+                "environment": row.environment,
+                "cost": float(row.cost),
+                "net_cost": float(row.net_cost),
+                "currency": row.currency,
+            }
+            for row in rows
+        ]
+    finally:
+        session.close()
+
+
 def sync_cost_aggregates(engine, records: list[dict]) -> list[dict]:
     """Replace daily cost aggregates and return the rows the explorer should read."""
     grouped: dict[tuple, dict] = {}
@@ -288,4 +311,7 @@ def bind_lifecycle(service, database_url: str) -> None:
 
     from app.services.cost_service import cost_service
 
-    cost_service.use_stored_aggregates(sync_cost_aggregates(engine, cost_service.records))
+    stored = load_cost_aggregates(engine)
+    if not stored:
+        stored = sync_cost_aggregates(engine, cost_service.records)
+    cost_service.use_stored_aggregates(stored)

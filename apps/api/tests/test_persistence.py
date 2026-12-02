@@ -1,6 +1,7 @@
 """Lifecycle persistence through Alembic-created tables."""
 
 from datetime import date
+from decimal import Decimal
 
 from app.models.database import CostDailyAggregate, CostRecord
 from app.persistence import bind_lifecycle
@@ -8,6 +9,7 @@ from app.services.cost_service import cost_service
 from app.services.recommendation_service import recommendation_service
 from app.services.savings_service import SavingsService
 from sqlalchemy import Numeric, create_engine, inspect, text
+from sqlalchemy.orm import sessionmaker
 
 
 def test_cost_money_columns_are_numeric_with_foreign_keys():
@@ -90,3 +92,46 @@ def test_cost_aggregates_survive_and_match_the_explorer(tmp_path):
             engine.dispose()
         if getattr(service, "_persister", None) is not None:
             service._persister.engine.dispose()
+
+
+def test_existing_cost_aggregates_are_not_replaced(tmp_path):
+    database_url = f"sqlite:///{tmp_path}/kept.db"
+    first = SavingsService()
+    first._recommendations_state.clear()
+    first._audit_log.clear()
+    second = None
+    try:
+        bind_lifecycle(first, database_url)
+        session = sessionmaker(bind=first._persister.engine)()
+        session.add(
+            CostDailyAggregate(
+                usage_date=date(2020, 1, 1),
+                project_id="cloud-cost-lab-prod",
+                service_id="compute-engine",
+                project_name="sentinel",
+                service_name="Compute Engine",
+                environment="production",
+                cost=Decimal("1.0000"),
+                net_cost=Decimal("1.0000"),
+                currency="USD",
+            )
+        )
+        session.commit()
+        session.close()
+
+        second = SavingsService()
+        second._recommendations_state.clear()
+        second._audit_log.clear()
+        bind_lifecycle(second, database_url)
+        with second._persister.engine.connect() as connection:
+            kept = connection.execute(
+                text("SELECT COUNT(*) FROM cost_daily_aggregates WHERE project_name = 'sentinel'")
+            ).scalar()
+        assert kept == 1
+        assert any(row["project_name"] == "sentinel" for row in cost_service._stored_aggregates or [])
+    finally:
+        cost_service.use_stored_aggregates(None)
+        if getattr(first, "_persister", None) is not None:
+            first._persister.engine.dispose()
+        if second is not None and getattr(second, "_persister", None) is not None:
+            second._persister.engine.dispose()
