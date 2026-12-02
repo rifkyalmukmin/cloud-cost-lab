@@ -1,15 +1,14 @@
 import { AdvisorContent } from "@/components/ai/advisor-content";
+import { PageFrame } from "@/components/layout/page-frame";
 
 export default function AdvisorPage() {
   return (
-    <main className="flex-1 p-4 sm:p-6 max-w-7xl mx-auto w-full">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">AI Cloud Cost Advisor</h1>
-        <p className="text-sm text-muted-foreground">
-          Read-only. The advisor explains cost data and cannot change infrastructure.
-        </p>
-      </div>
+    <PageFrame
+      kicker="Read only"
+      title="Cost advisor"
+      description="Asks the API to explain spend, spikes, and priority. It cannot change infrastructure."
+    >
       <AdvisorContent />
-    </main>
+    </PageFrame>
   );
 }

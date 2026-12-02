@@ -1,4 +1,5 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Empty base uses the Next.js rewrite, so the browser stays on the same origin.
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 export interface CostSummary {
   current_month_cost: number;
@@ -383,6 +384,90 @@ export interface AdvisorAnswer {
   risk: string | null;
   confidence: string | null;
   safety_note?: string;
+}
+
+export interface HealthStatus {
+  status: string;
+  version: string;
+  environment: string;
+  demo_mode: boolean;
+}
+
+export interface ReadyStatus {
+  status: string;
+  provider: string;
+  data_loaded: boolean;
+}
+
+export async function getHealth(): Promise<HealthStatus> {
+  return fetchApi<HealthStatus>("/health");
+}
+
+export async function getReady(): Promise<ReadyStatus> {
+  return fetchApi<ReadyStatus>("/ready");
+}
+
+export interface PolicyCheck {
+  policy: string;
+  status: string;
+  message: string;
+  recommendation?: string | null;
+}
+
+export interface PolicyResourceResult {
+  resource_id: string;
+  resource_name: string;
+  service: string;
+  environment: string;
+  policy_results: PolicyCheck[];
+}
+
+export interface PolicyEvaluation {
+  summary: {
+    total_resources: number;
+    total_policies: number;
+    violations: number;
+    warnings: number;
+    passed: number;
+  };
+  policies: { name: string; description: string }[];
+  results: PolicyResourceResult[];
+}
+
+export async function getPolicies(): Promise<PolicyEvaluation> {
+  return fetchApi<PolicyEvaluation>("/api/policies");
+}
+
+export interface CostAnomaly {
+  date: string;
+  actual: number;
+  expected: number;
+  difference: number;
+  percentage_change: number;
+  z_score: number;
+  severity: string;
+  confidence: string;
+  top_service: string;
+  top_service_cost: number;
+  top_project: string;
+  top_project_cost: number;
+  top_resource: string;
+  top_resource_cost: number;
+}
+
+export interface AnomalyResponse {
+  error?: string;
+  anomalies: CostAnomaly[];
+  period_start?: string;
+  period_end?: string;
+  lookback_days?: number;
+  method?: string;
+  threshold?: string;
+  total_anomalies?: number;
+}
+
+export async function getAnomalies(): Promise<AnomalyResponse> {
+  return fetchApi<AnomalyResponse>("/api/anomalies");
 }
 
 export async function askAdvisor(question: string): Promise<AdvisorAnswer> {

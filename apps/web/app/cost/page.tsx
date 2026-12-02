@@ -1,15 +1,14 @@
 import { DashboardContent } from "@/components/dashboard/dashboard-content";
+import { PageFrame } from "@/components/layout/page-frame";
 
 export default function CostPage() {
   return (
-    <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Cost Explorer</h1>
-        <p className="text-sm text-muted-foreground">
-          Analyze cloud costs by service, project, and environment
-        </p>
-      </div>
+    <PageFrame
+      kicker="Explorer"
+      title="Cost explorer"
+      description="Daily spend and breakdowns by service, project, and environment."
+    >
       <DashboardContent />
-    </main>
+    </PageFrame>
   );
 }

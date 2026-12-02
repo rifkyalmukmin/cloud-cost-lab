@@ -96,9 +96,9 @@ export function ForecastContent() {
                   formatter={(value, name) => [money(Number(value)), String(name)]}
                   labelFormatter={(label) => formatIsoDate(String(label))}
                 />
-                <Area type="monotone" dataKey="upper_bound" stroke="#94a3b8" fill="#e2e8f0" name="Upper bound" />
-                <Area type="monotone" dataKey="expected" stroke="#2563eb" fill="#bfdbfe" name="Expected" />
-                <Area type="monotone" dataKey="lower_bound" stroke="#64748b" fill="#ffffff" name="Lower bound" />
+                <Area type="monotone" dataKey="upper_bound" stroke="#a8a29e" fill="#f5f5f4" name="Upper bound" />
+                <Area type="monotone" dataKey="expected" stroke="#0f766e" fill="#ccfbf1" name="Expected" />
+                <Area type="monotone" dataKey="lower_bound" stroke="#57534e" fill="#ffffff" name="Lower bound" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

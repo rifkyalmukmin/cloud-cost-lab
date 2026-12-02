@@ -82,8 +82,8 @@ export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
           <AreaChart data={data} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
             <defs>
               <linearGradient id="costGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#2563eb" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                <stop offset="5%" stopColor="#0f766e" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
@@ -105,15 +105,16 @@ export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
               formatter={(value) => [formatCurrency(Number(value)), "Cost"]}
               labelFormatter={(label) => formatDate(String(label))}
               contentStyle={{
-                borderRadius: "8px",
-                border: "1px solid hsl(var(--border))",
-                backgroundColor: "hsl(var(--card))",
+                borderRadius: "12px",
+                border: "1px solid #e7e5e4",
+                backgroundColor: "#fff",
+                fontSize: "12px",
               }}
             />
             <Area
               type="monotone"
               dataKey="net_cost"
-              stroke="#2563eb"
+              stroke="#0f766e"
               strokeWidth={2}
               fill="url(#costGradient)"
             />

@@ -60,7 +60,7 @@ export function CostSummaryCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
         {trend && (
           <p
             className={`text-xs mt-1 ${

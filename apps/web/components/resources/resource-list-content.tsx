@@ -42,7 +42,7 @@ export function ResourceListContent() {
             setEnvFilter(e.target.value);
             setPage(1);
           }}
-          className="text-sm border rounded px-3 py-1.5 bg-background"
+          className="h-11 min-w-44 rounded-lg border border-border bg-card px-3 text-sm"
         >
           <option value="">All Environments</option>
           <option value="production">Production</option>

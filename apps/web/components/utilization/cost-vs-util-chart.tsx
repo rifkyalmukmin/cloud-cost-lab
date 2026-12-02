@@ -119,12 +119,13 @@ export function CostVsUtilChart({ data, loading, error }: CostVsUtilChartProps) 
               }}
               labelFormatter={(label) => chartData[Number(label)]?.name || ""}
               contentStyle={{
-                borderRadius: "8px",
-                border: "1px solid hsl(var(--border))",
-                backgroundColor: "hsl(var(--card))",
+                borderRadius: "12px",
+                border: "1px solid #e7e5e4",
+                backgroundColor: "#fff",
+                fontSize: "12px",
               }}
             />
-            <Scatter name="Resources" data={chartData} fill="#2563eb" />
+            <Scatter name="Resources" data={chartData} fill="#0f766e" />
           </ScatterChart>
         </ResponsiveContainer>
       </CardContent>

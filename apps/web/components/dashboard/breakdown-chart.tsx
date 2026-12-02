@@ -20,7 +20,7 @@ interface BreakdownChartProps {
   error?: boolean;
 }
 
-const COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#d97706"];
+const COLORS = ["#0f766e", "#b45309", "#334155", "#047857", "#9a3412"];
 
 function formatCurrency(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -100,9 +100,10 @@ export function BreakdownChart({ title, data, loading, error }: BreakdownChartPr
             <Tooltip
               formatter={(value) => [formatCurrency(Number(value)), "Cost"]}
               contentStyle={{
-                borderRadius: "8px",
-                border: "1px solid hsl(var(--border))",
-                backgroundColor: "hsl(var(--card))",
+                borderRadius: "12px",
+                border: "1px solid #e7e5e4",
+                backgroundColor: "#fff",
+                fontSize: "12px",
               }}
             />
             <Bar dataKey="net_cost" radius={[0, 4, 4, 0]}>
