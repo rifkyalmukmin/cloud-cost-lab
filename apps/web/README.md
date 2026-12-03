@@ -1,97 +1,75 @@
-# apps/web — Frontend Dashboard
+# apps/web — Dashboard (canonical)
 
-Next.js 15 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS 4 +
-shadcn/ui + Recharts frontend for Cloud Cost Lab. Every number comes from the
-API in `apps/api`; no GCP access is needed (demo mode).
+Next.js 16 App Router dashboard for Cloud Cost Lab. All figures come from the FastAPI app in `apps/api/app/`. Demo mode needs no GCP credentials.
 
-**Status: implemented** for the pages listed below. Not implemented: `/reports`,
-`/ai` (the read-only AI advisor exists in the API as `POST /api/ai/advisor` but
-has no UI page), `/settings`, and an audit-log view (the API client has
-`listAuditLogs`, no page uses it yet).
+Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](../../archive/origin-main/web/). They are not built or served by this package.
 
 ## Pages
 
-| Route | Content |
-| --- | --- |
-| `/` | Overview: cost summary cards (MoM, projected month-end), daily trend, breakdowns, potential savings estimate |
-| `/cost` | Cost Explorer: filters, daily/weekly/monthly switch, breakdown tables, pagination |
-| `/resources`, `/resources/[resource_id]` | Inventory with monthly cost and utilization; detail page per resource |
-| `/utilization` | Per-resource utilization signals and cost-vs-utilization scatter |
-| `/recommendations`, `/recommendations/[id]` | List with "run engine" (API key); detail with evidence, savings, risk, priority and approve / reject / implement / verify (API key) |
-| `/savings` | Potential vs verified savings |
-| `/forecast` | 30-day forecast with a range |
-| `/anomalies` | Detected cost anomalies |
-| `/budget` | Budgets, thresholds, status (creating a budget needs an API key) |
-| `/policies` | Policy results: PASS / WARNING / VIOLATION |
+| Route | Description |
+|-------|-------------|
+| `/` | Overview — MTD cost, MoM, projection, trend, breakdowns |
+| `/cost` | Cost explorer (same charts as overview) |
+| `/resources`, `/resources/[id]` | Inventory and detail |
+| `/utilization` | Cost vs CPU scatter + utilization table |
+| `/recommendations` | Prioritized recommendations with evidence |
+| `/approvals` | Approve, reject, implement, verify (server-side token) |
+| `/savings` | Potential vs realized + recent audit |
+| `/budget` | Limit, spend, projected status, alerts |
+| `/forecast` | 30-day range and daily table |
+| `/anomalies` | Z-score spikes from `/api/anomalies` |
+| `/policies` | Governance results from `/api/policies` |
+| `/ai` | Read-only cost advisor (`POST /api/ai/ask`) |
+
+Not implemented yet: `/reports`, `/settings`, full observability UI.
 
 ## Layout
 
 ```text
 apps/web/
-├── app/                    App Router pages (one directory per route above) + layout.tsx
+├── app/                     routes + `app/api/savings/...` proxy for mutations
 ├── components/
-│   ├── cost/               ChartCard, CostSummaryCard, trend/service/project/environment charts
-│   ├── recommendations/    recommendation UI pieces
-│   ├── resources/          resource UI pieces, utilization chart
-│   ├── utilization/        cost-utilization scatter, signal UI
-│   ├── ui/                 shadcn/ui primitives
-│   ├── api-key-control.tsx header control for the write API key
-│   ├── data-state.tsx      shared loading / error / empty / success states
-│   └── site-header.tsx     navigation
-├── hooks/use-api.ts        fetch-state hook (abortable, retryable)
-├── lib/
-│   ├── api.ts              typed API client (mirrors the FastAPI schemas)
-│   ├── api-key.ts          write API key (sessionStorage, see below)
-│   ├── metrics.ts          MoM (MTD) + run-rate projection (pure, unit-tested)
-│   ├── format.ts           USD / percent / date formatters
-│   └── __tests__/          vitest unit tests (metrics)
-└── vitest.config.ts
+│   ├── nav/app-shell.tsx    sidebar + mobile drawer + API status
+│   ├── layout/page-frame.tsx shared page header
+│   ├── dashboard/           overview charts
+│   ├── …                    feature folders per area
+│   └── ui/                  shadcn primitives
+├── lib/api.ts               typed client for `/api/*`
+└── next.config.ts           rewrites `/api` and `/health` to the backend
 ```
 
-Data fetching currently goes through `hooks/use-api.ts`. A migration to
-React Query, an `error.tsx` boundary and a mobile navigation are in progress in a
-separate change; re-check this section after it merges.
+## Setup (npm dev)
+
+```bash
+cd apps/web
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Open **http://localhost:3000** (preferred over `127.0.0.1:3000` so CORS matches the API).
+
+### Environment (`apps/web/.env.local`)
+
+| Variable | Purpose |
+|----------|---------|
+| `API_TOKEN` | Server-only; used by the approvals proxy (`Authorization: Bearer`) |
+| `API_PRINCIPAL` | Documented label; must match the API’s `API_PRINCIPAL` |
+| `API_BASE_URL` | Backend URL for server-side rewrites and proxy (default `http://127.0.0.1:8000`) |
+| `NEXT_PUBLIC_API_URL` | Optional. Leave **empty** in local dev so the browser calls same-origin `/api/*` via Next rewrites |
+
+**Approvals:** `API_TOKEN` must match the API’s `API_TOKEN` (`dev-demo-token` in the default demo). The browser never receives the token.
 
 ## Commands
 
-All defined in `package.json`:
-
 ```bash
-npm ci              # install exactly what package-lock.json pins
-npm run dev         # dev server (Turbopack)
-npm run build       # production build (Turbopack; includes type check + ESLint)
-npm run start       # serve the production build
-npm run typecheck   # tsc --noEmit (strict)
-npm run lint        # ESLint
-npm test            # vitest run (unit tests for lib/metrics)
+npm run dev      # development server
+npm run build    # production build (typecheck + lint)
+npm run lint     # ESLint
 ```
 
-CI (`.github/workflows/ci.yml`, job `web`) runs `npm ci`, lint, typecheck, test
-and build. There is no Dockerfile or compose service for the web app; run it with
-npm next to the API (`docker compose up -d` starts only postgres + api).
+CI runs `npm ci`, `npm run build`, and `npm run lint` from this directory.
 
-## Configuration
+## Docker
 
-- `NEXT_PUBLIC_API_URL` — API base URL (default in `.env.example`:
-  `http://localhost:8000`). It is **inlined at build time**: restart `npm run dev`
-  after changing it. Put it in `.env.local` (git-ignored) or export it.
-- The API must allow the dashboard origin via `CORS_ORIGINS` (default
-  `http://localhost:3000`).
-
-### Write API key
-
-Write actions (run the engine, approve/reject/implement/verify, create a budget)
-need an `X-API-Key` that matches the API's `API_KEYS`. The dashboard header has an
-API-key control; the key is kept in `sessionStorage` for the current tab only and
-is sent only on write requests. It is deliberately **not** a `NEXT_PUBLIC_*`
-variable, which would publish the credential in the JavaScript bundle. Without a
-key the dashboard is read-only. See [`docs/security.md`](../../docs/security.md).
-
-## Ground rules
-
-- Every cost figure is fetched from the API — no hardcoded values in the UI.
-- Every section implements loading / error / empty / success; errors surface the
-  API message + request id with a retry button.
-- Derived numbers (MoM, projection) are labelled as estimates; savings are
-  *potential* until verified after a change.
-- Strict TypeScript; no `any`; ESLint clean.
+Root `docker compose up -d` builds and runs this app on port 3000. Compose sets `API_BASE_URL=http://api:8000` for the container and passes the same `API_TOKEN` / `API_PRINCIPAL` as the API service.

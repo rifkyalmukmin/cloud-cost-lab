@@ -1,164 +1,88 @@
-# apps/api — Backend API
+# apps/api — Backend (canonical)
 
-FastAPI + Python (Pydantic, SQLAlchemy, Alembic) backend for Cloud Cost Lab.
+FastAPI backend for Cloud Cost Lab. **Use `app/`** — this is what `uvicorn`, Docker, and CI run today.
 
-**Status: implemented.** Serves cost analytics, resource inventory, utilization,
-the recommendation engine with an approval/savings lifecycle, budgets and
-policies, forecast and anomaly detection, observability endpoints and a
-read-only AI advisor. Runs on PostgreSQL, loaded from the deterministic mock
-dataset (`DEMO_MODE=true`) with no GCP access. The BigQuery billing and Cloud
-Monitoring providers are implemented and tested but dormant in demo mode (they
-need real credentials and are not exercised by the demo).
+Legacy code from an older merge (`src/costlab/`, `alembic-costlab/`, `costlab-tests/`) lives in the repo for reference only. Do not run migrations or tests from those paths unless you are explicitly working on that archive.
 
 ## Layout
 
 ```text
 apps/api/
-├── src/costlab/
-│   ├── config.py           settings from environment variables (.env supported)
-│   ├── logging_config.py   structured JSON logs + request-id context var
-│   ├── db/                 engine, session factory, SQLAlchemy models
-│   ├── providers/          BillingDataProvider / UsageDataProvider: mock, gcp (BigQuery), monitoring
-│   ├── ingestion/          snapshot validation + loader (idempotent seeding)
-│   ├── analytics/          cost, resources, utilization, budget, forecasting, anomalies,
-│   │                       savings, freshness, observability (SQL aggregation, bounded)
-│   ├── recommendations/    pluggable rule engine (rules.py, engine.py, base.py)
-│   ├── governance/         policies + audit log
-│   ├── ai/                 read-only advisor (mock provider, optional OpenAI-compatible)
-│   ├── schemas/            pydantic input contracts + API response models
-│   ├── api/                deps, middleware (request id, metrics), error handlers,
-│   │                       auth (X-API-Key), routes_*.py
-│   ├── seed.py             python -m costlab.seed [--force]
-│   └── main.py             app factory
-├── alembic/                migrations (versions/0001 … 0005 at the time of writing)
-├── tests/                  pytest suite (providers, aggregations, API, auth, rules, savings, …)
-├── Dockerfile              multi-stage, pinned python:3.13.1-slim-bookworm, non-root, healthcheck
-├── entrypoint.sh           alembic upgrade head → python -m costlab.seed → exec CMD
-└── pyproject.toml          pinned dependencies; ruff/mypy/pytest config
+├── app/
+│   ├── main.py              FastAPI app, CORS, lifespan (optional Postgres lifecycle)
+│   ├── config.py            settings (DEMO_MODE, API_TOKEN, API_PRINCIPAL, DATABASE_URL, …)
+│   ├── auth.py              Bearer token + principal for savings mutations
+│   ├── routers/             REST routes under /api/*
+│   ├── services/            cost, resources, recommendations, savings, budget, …
+│   ├── recommendations/     rule engine (Idle, Oversized, disk, retention, anomaly)
+│   ├── providers/           mock + optional GCP BigQuery billing
+│   ├── persistence.py       Alembic bind + lifecycle when PERSIST_LIFECYCLE=true
+│   └── observability/       metrics middleware, SLI/SLO helpers
+├── alembic/versions/        20261125_0001 … 0002 (canonical schema)
+├── tests/                   pytest (338 tests, 80% coverage gate)
+├── requirements.txt         production deps
+├── requirements-dev.txt     pytest, ruff, mypy, coverage
+└── Dockerfile               production image (app + alembic)
 ```
 
-## Endpoints
+## Endpoints (summary)
 
-Interactive docs: `http://localhost:8000/docs` (OpenAPI). Lists are paginated
-(`page`, `page_size`, cap 100).
+| Area | Prefix |
+|------|--------|
+| Health | `GET /health`, `GET /ready`, `GET /data-freshness` |
+| Cost | `GET /api/cost`, `/trend`, `/by-service`, `/by-project`, `/by-environment` |
+| Resources | `GET /api/resources`, `/api/resources/{id}` |
+| Utilization | `GET /api/utilization`, `/cost-vs-utilization/data` |
+| Recommendations | `GET /api/recommendations` |
+| Savings lifecycle | `GET /api/savings`, `POST /api/savings/{id}/approve|reject|implement|verify` |
+| Budget, forecast, anomalies, policies | `GET /api/budget`, `/forecast`, `/anomalies`, `/policies` |
+| AI (read-only) | `POST /api/ai/ask` |
+| Observability | `GET /api/observability/metrics`, `/slo`, `/alerts` |
 
-```text
-# platform
-GET  /health                              liveness (no DB access)
-GET  /ready                               readiness (SELECT 1)
-GET  /metrics                             Prometheus text format
-GET  /api/freshness                       billing data freshness (FRESH / STALE)
-GET  /api/reliability                     SLI/SLO status
-GET  /api/alerts                          in-process alert evaluation
+OpenAPI: http://localhost:8000/docs
 
-# cost
-GET  /api/cost                            paginated cost records + filtered summary
-GET  /api/cost/trend                      daily / weekly / monthly buckets
-GET  /api/cost/by-service | by-project | by-environment
+## Authentication (savings mutations)
 
-# resources & utilization
-GET  /api/resources, /api/resources/{id}
-GET  /api/utilization, /api/utilization/{resource_id}
+`POST /api/savings/*` requires:
 
-# recommendations & savings
-GET  /api/recommendations, /api/recommendations/{id}
-GET  /api/recommendations/savings         potential vs verified savings summary
-GET  /api/recommendations/audit-logs
-POST /api/recommendations/run             run the rule engine            (X-API-Key)
-POST /api/recommendations/{id}/approve    OPEN → APPROVED                (X-API-Key)
-POST /api/recommendations/{id}/reject                                    (X-API-Key)
-POST /api/recommendations/{id}/implement  APPROVED → IMPLEMENTED         (X-API-Key)
-POST /api/recommendations/{id}/verify     measure → VERIFIED             (X-API-Key)
+- `API_TOKEN` and `API_PRINCIPAL` set on the API process
+- Header `Authorization: Bearer <API_TOKEN>`
+- The actor stored in the audit log is **API_PRINCIPAL**, not a field in the JSON body
 
-# governance, forecast, anomalies
-GET  /api/budget                          budgets + status
-POST /api/budget                          create a budget                (X-API-Key)
-GET  /api/policies                        policy results (PASS / WARNING / VIOLATION)
-GET  /api/forecast                        30-day (7–90) forecast with a range
-GET  /api/anomalies                       rolling-average / z-score anomalies
-
-# AI advisor (read-only)
-GET  /api/ai/status
-POST /api/ai/advisor
-```
-
-`/api/cost` routes share the filters `start_date`, `end_date` (default: data
-bounds), `project_id`, `service`, `environment`, `region`, `resource_id`.
-Recommendation lists filter by `status`, `rule_id`, `risk`, `priority`,
-`resource_id`, `project_id` and sort by `priority | savings | recent`.
-
-## Authentication (write endpoints)
-
-Every state-changing recommendation/budget endpoint requires an `X-API-Key`
-header. `API_KEYS` holds comma-separated `name:key` pairs (key ≥ 16 characters);
-the name is recorded as the audit-log actor. With `API_KEYS` empty, every write
-is rejected (fail closed). Read endpoints and the read-only AI advisor do not
-require a key. Details: [`docs/security.md`](../../docs/security.md).
-
-```bash
-echo "API_KEYS=me:$(openssl rand -hex 24)" >> .env
-curl -X POST -H "X-API-Key: <key>" http://localhost:8000/api/recommendations/run
-```
-
-**Rate limiting:** being added in a separate change (`RATE_LIMIT_PER_MINUTE`).
-Check `.env.example` and `src/costlab/config.py` after it lands; this README does
-not describe it until then.
+Read endpoints and `POST /api/ai/ask` do not require a token.
 
 ## Configuration
 
-All values come from environment variables (or the repo-root `.env`); see
-[`/.env.example`](../../.env.example). Defaults in `src/costlab/config.py`.
+See [`/.env.example`](../../.env.example). Common variables:
 
 | Variable | Purpose |
-| --- | --- |
-| `DEMO_MODE` | `true` (default): synthetic data, no GCP. `false`: real GCP providers |
-| `POSTGRES_HOST/PORT/DB/USER/PASSWORD` or `DATABASE_URL` | database connection (placeholder password is local-only) |
-| `API_KEYS` | write-endpoint credentials (see above) |
-| `CORS_ORIGINS` | browser origins allowed to call the API (default `http://localhost:3000`) |
-| `LOG_LEVEL` | structured JSON log level |
-| `FRESHNESS_MAX_HOURS` | age after which billing data is labelled `STALE` |
-| `GCP_BILLING_PROJECT/DATASET/TABLE/LOCATION`, `GCP_BILLING_MAX_DAYS/MAX_ROWS` | BigQuery billing export (real mode only; bounded queries) |
-| `GCP_MONITORING_PROJECT`, `GCP_MONITORING_MAX_DAYS/MAX_AGE_DAYS` | Cloud Monitoring usage metrics (real mode only) |
-| `AI_PROVIDER` (`mock` \| `openai-compatible`), `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | AI advisor provider; default is the offline mock |
+|----------|---------|
+| `DEMO_MODE` | `true` (default): mock billing, frozen demo date 26 Aug 2026 |
+| `DATABASE_URL` | Postgres when using persistence |
+| `PERSIST_LIFECYCLE` | `true` in Docker Compose: migrate + store recommendation state |
+| `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify |
+| `GCP_BILLING_*` | Real billing when `DEMO_MODE=false` (install BigQuery client separately) |
 
-## Run
+CORS allows `http://localhost:3000` and `http://127.0.0.1:3000`.
+
+## Run locally
 
 ```bash
-# from the repository root
-cp .env.example .env
-docker compose up -d          # postgres + api; migrations + seeding are automatic
+cd apps/api
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+# export API_TOKEN=dev-demo-token API_PRINCIPAL=demo-approver  # or use repo-root .env
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Host-run mode with hot reload, migrations, seeding, tests, lint and type-check
-commands: [`docs/local-development.md`](../../docs/local-development.md).
+## Quality gates (matches CI)
 
 ```bash
-# quality gates (what CI runs from apps/api/; pytest needs the postgres container)
-pip install -e '.[dev]'
-ruff check . && ruff format --check .
-mypy src/costlab
-pytest
+ruff check app tests alembic
+mypy
+pytest tests/ -v --tb=short
 ```
 
-### Docker image
+## Docker
 
-Build from the **repository root** (the context includes `data/mock`):
-
-```bash
-DOCKER_BUILDKIT=1 docker build -f apps/api/Dockerfile -t cloud-cost-lab-api .
-```
-
-Multi-stage (builder venv with a BuildKit pip cache mount → slim runtime), pinned
-base tag, non-root uid 10001, healthcheck on `/health`, no secrets baked in
-(`.dockerignore` excludes `.env`, keys and state files). The optional `gcp` extra
-(`google-cloud-bigquery`) is **not** installed in the image, so real BigQuery mode
-needs a host install (`pip install -e '.[gcp]'`) or an image change.
-
-## Ground rules
-
-- No credentials in code — configuration via environment variables.
-- Every query is bounded; no unbounded datasets over the API; aggregation happens in SQL.
-- Demo mode must work with zero GCP access; the GCP providers fail loudly with
-  actionable errors rather than serving partial data.
-- Money is `Numeric` end-to-end; converted to rounded floats only at the response boundary.
-- Savings are *potential* until a post-change verification (`/verify`) observes real data.
+Built from `apps/api/Dockerfile` via root `docker compose`. Compose sets `PERSIST_LIFECYCLE=true`, Postgres, and the same `API_TOKEN` / `API_PRINCIPAL` as the web service.
