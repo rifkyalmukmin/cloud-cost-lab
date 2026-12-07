@@ -10,7 +10,10 @@ RUN apt-get update \
 RUN adduser --disabled-password --gecos "" appuser
 
 COPY requirements.txt alembic.ini ./
-RUN pip install --no-cache-dir -r requirements.txt
+# The base image ships setuptools 79. Its vendored jaraco.context 5.3.0 and
+# wheel 0.45.1 are HIGH findings. 84.2.1 vendors the fixed releases.
+RUN pip install --no-cache-dir --upgrade "setuptools==84.2.1" \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY alembic ./alembic
 COPY app/ ./app/
