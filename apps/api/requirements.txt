@@ -8,3 +8,4 @@ psycopg2-binary==2.9.13
 python-dotenv==1.2.3
 structlog==26.1.0
 httpx==0.28.1
+certifi>=2026.11.20

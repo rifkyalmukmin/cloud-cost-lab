@@ -2,6 +2,11 @@ FROM python:3.11.18-slim AS base
 
 WORKDIR /app
 
+# The slim tag lags Debian security updates. Install those fixes before the scan.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN adduser --disabled-password --gecos "" appuser
 
 COPY requirements.txt alembic.ini ./
