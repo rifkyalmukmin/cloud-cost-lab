@@ -22,6 +22,7 @@ from app.routers import (
     savings,
     utilization,
 )
+from app.startup_guard import assert_production_secrets
 
 structlog.configure(
     processors=[
@@ -38,6 +39,7 @@ logger = structlog.get_logger()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    assert_production_secrets(settings)
     logger.info(
         "app_started",
         environment=settings.app_env,

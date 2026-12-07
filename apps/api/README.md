@@ -60,7 +60,7 @@ See [`/.env.example`](../../.env.example). Common variables:
 | `DEMO_MODE` | `true` (default): mock billing, frozen demo date 26 Aug 2026 |
 | `DATABASE_URL` | Postgres when using persistence |
 | `PERSIST_LIFECYCLE` | `true` in Docker Compose: migrate + store recommendation state |
-| `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify |
+| `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify. When `APP_ENV` is `production` or `prod`, startup fails if the token is still `dev-demo-token` or the database password is still `cloudcost`. |
 | `GCP_BILLING_*` | Real billing when `DEMO_MODE=false` (install BigQuery client separately) |
 
 CORS allows `http://localhost:3000` and `http://127.0.0.1:3000`.
