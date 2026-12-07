@@ -151,7 +151,7 @@ Screenshots below are from the local demo. The snapshot date is 26 Aug 2026, and
 
 ### Cost explorer
 
-![Cost explorer with the daily trend and breakdowns by service, project, and environment](docs/screenshots/02-cost-explorer.png)
+![Cost explorer for 1–26 Aug 2026, compared with the previous 26 days, with service, project, and environment filters](docs/screenshots/02-cost-explorer.png)
 
 ### Resources
 
@@ -226,7 +226,7 @@ With Compose, the web image sets `NEXT_PUBLIC_API_URL=http://localhost:8000` so 
 ### Demo Flow (5 minutes)
 
 1. **Overview** (`/`) — Monthly cost, MoM change, projected cost, potential savings
-2. **Cost Explorer** (`/cost`) — Daily trend chart, service/project/environment breakdown
+2. **Cost Explorer** (`/cost`) — Date range, service/project/environment filters, daily table, and comparison with the previous window of the same length
 3. **Resources** (`/resources`) — 8 resources with utilization bars, click for detail
 4. **Recommendations** (`/recommendations`) — Prioritized optimization cards with evidence
 5. **Utilization** (`/utilization`) — Cost vs CPU scatter plot, pattern analysis

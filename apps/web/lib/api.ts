@@ -43,6 +43,50 @@ export interface CostBreakdownResponse {
   period_end: string;
 }
 
+export interface CostExplorerFilters {
+  service: string | null;
+  project: string | null;
+  environment: string | null;
+}
+
+export interface CostExplorerOptions {
+  services: string[];
+  projects: string[];
+  environments: string[];
+}
+
+export interface CostExplorerResponse {
+  reference_date: string;
+  snapshot_label: string;
+  period_start: string;
+  period_end: string;
+  previous_period_start: string;
+  previous_period_end: string;
+  day_count: number;
+  days_with_data: number;
+  previous_days_with_data: number;
+  total_cost: number;
+  previous_period_cost: number;
+  change_percent: number | null;
+  average_daily_cost: number;
+  previous_average_daily_cost: number;
+  currency: string;
+  filters: CostExplorerFilters;
+  options: CostExplorerOptions;
+  daily_costs: DailyCost[];
+  by_service: CostBreakdownResponse;
+  by_project: CostBreakdownResponse;
+  by_environment: CostBreakdownResponse;
+}
+
+export interface CostExplorerQuery {
+  start_date?: string;
+  end_date?: string;
+  service?: string;
+  project?: string;
+  environment?: string;
+}
+
 class ApiError extends Error {
   constructor(
     public status: number,
@@ -83,6 +127,17 @@ export async function getCostByProject(): Promise<CostBreakdownResponse> {
 
 export async function getCostByEnvironment(): Promise<CostBreakdownResponse> {
   return fetchApi<CostBreakdownResponse>("/api/cost/by-environment");
+}
+
+export async function getCostExplorer(query: CostExplorerQuery = {}): Promise<CostExplorerResponse> {
+  const search = new URLSearchParams();
+  if (query.start_date) search.set("start_date", query.start_date);
+  if (query.end_date) search.set("end_date", query.end_date);
+  if (query.service) search.set("service", query.service);
+  if (query.project) search.set("project", query.project);
+  if (query.environment) search.set("environment", query.environment);
+  const qs = search.toString();
+  return fetchApi<CostExplorerResponse>(`/api/cost/explore${qs ? `?${qs}` : ""}`);
 }
 
 // Resources

@@ -30,7 +30,7 @@ apps/api/
 | Area | Prefix |
 |------|--------|
 | Health | `GET /health`, `GET /ready`, `GET /data-freshness` |
-| Cost | `GET /api/cost`, `/trend`, `/by-service`, `/by-project`, `/by-environment` |
+| Cost | `GET /api/cost`, `/explore`, `/trend`, `/by-service`, `/by-project`, `/by-environment`. Optional `service`, `project`, and `environment` filters. `/explore` compares a date window with the previous window of the same length. |
 | Resources | `GET /api/resources`, `/api/resources/{id}` |
 | Utilization | `GET /api/utilization`, `/cost-vs-utilization/data` |
 | Recommendations | `GET /api/recommendations` |

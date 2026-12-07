@@ -169,6 +169,44 @@ class TestCostService:
         costs = [b["total_cost"] for b in result["breakdown"]]
         assert costs == sorted(costs, reverse=True)
 
+    def test_environment_filters_partition_the_month(self, service):
+        ref = date(2026, 8, 26)
+        full = service.get_summary(reference_date=ref)["current_month_cost"]
+        parts = [
+            service.get_summary(reference_date=ref, environment=env)["current_month_cost"]
+            for env in ("production", "staging", "development")
+        ]
+        assert sum(parts) == pytest.approx(full, abs=0.05)
+        assert all(part > 0 for part in parts)
+
+    def test_blank_filter_matches_the_unfiltered_summary(self, service):
+        ref = date(2026, 8, 26)
+        assert service.get_summary(reference_date=ref, service="   ")["current_month_cost"] == (
+            service.get_summary(reference_date=ref)["current_month_cost"]
+        )
+
+    def test_unknown_service_filter_is_zero(self, service):
+        summary = service.get_summary(reference_date=date(2026, 8, 26), service="not-a-service")
+        assert summary["current_month_cost"] == 0
+        assert summary["previous_month_cost"] == 0
+
+    def test_service_id_matches_service_name(self, service):
+        start, end = date(2026, 8, 1), date(2026, 8, 10)
+        by_name = service.get_trend(start, end, service="Cloud SQL")
+        by_id = service.get_trend(start, end, service="cloud-sql")
+        by_case = service.get_trend(start, end, service="cloud sql")
+        assert by_id["total_cost"] == by_name["total_cost"]
+        assert by_case["total_cost"] == by_name["total_cost"]
+        assert by_name["total_cost"] < service.get_trend(start, end)["total_cost"]
+
+    def test_project_filter_limits_the_breakdown(self, service):
+        result = service.get_by_project(
+            date(2026, 8, 1),
+            date(2026, 8, 10),
+            project="cloud-cost-lab-prod",
+        )
+        assert [row["value"] for row in result["breakdown"]] == ["Cloud Cost Lab Production"]
+
 
 class _RowsProvider:
     def __init__(self, rows: list[dict]):
@@ -225,3 +263,84 @@ class TestMonthAlignment:
         summary = CostService(_RowsProvider([])).get_summary()
         assert summary["snapshot_label"] == ""
         assert summary["month_length"] == calendar.monthrange(date.today().year, date.today().month)[1]
+
+
+class TestCostExplorer:
+    @pytest.fixture
+    def service(self):
+        return CostService()
+
+    def test_default_window_is_month_to_date(self, service):
+        result = service.get_explorer()
+        assert result["reference_date"] == "2026-08-26"
+        assert result["period_start"] == "2026-08-01"
+        assert result["period_end"] == "2026-08-26"
+        assert result["previous_period_start"] == "2026-07-06"
+        assert result["previous_period_end"] == "2026-07-31"
+        assert result["day_count"] == 26
+        assert result["days_with_data"] == 26
+        assert result["total_cost"] > 0
+        assert result["previous_period_cost"] > 0
+        assert result["change_percent"] == round(
+            ((result["total_cost"] - result["previous_period_cost"]) / result["previous_period_cost"])
+            * 100,
+            2,
+        )
+        assert "Compute Engine" in result["options"]["services"]
+        assert "production" in result["options"]["environments"]
+
+    def test_equal_length_previous_window(self, service):
+        result = service.get_explorer(start_date=date(2026, 8, 20), end_date=date(2026, 8, 26))
+        assert result["day_count"] == 7
+        assert result["previous_period_start"] == "2026-08-13"
+        assert result["previous_period_end"] == "2026-08-19"
+        assert len(result["daily_costs"]) == 7
+        assert result["by_service"]["total_cost"] == result["total_cost"]
+
+    def test_month_window_matches_the_summary_total(self, service):
+        ref = date(2026, 8, 26)
+        summary = service.get_summary(reference_date=ref)
+        explorer = service.get_explorer(start_date=date(2026, 8, 1), end_date=ref)
+        assert explorer["total_cost"] == summary["current_month_cost"]
+
+    def test_active_filter_does_not_hide_other_options(self, service):
+        result = service.get_explorer(
+            start_date=date(2026, 8, 1),
+            end_date=date(2026, 8, 26),
+            environment="production",
+        )
+        assert result["filters"]["environment"] == "production"
+        assert {row["value"] for row in result["by_environment"]["breakdown"]} == {"production"}
+        assert "development" in result["options"]["environments"]
+        assert result["total_cost"] < service.get_explorer(
+            start_date=date(2026, 8, 1),
+            end_date=date(2026, 8, 26),
+        )["total_cost"]
+
+    def test_missing_previous_cost_has_no_change_percent(self):
+        result = CostService(_RowsProvider([_cost_row(date(2026, 8, 10), 5)])).get_explorer(
+            start_date=date(2026, 8, 10),
+            end_date=date(2026, 8, 10),
+        )
+        assert result["total_cost"] == 5
+        assert result["previous_period_cost"] == 0
+        assert result["change_percent"] is None
+        assert result["options"]["services"] == ["Compute Engine"]
+
+    def test_filter_options_come_from_the_unfiltered_window(self):
+        result = CostService(_RowsProvider([_cost_row(date(2026, 8, 10), 5)])).get_explorer(
+            start_date=date(2026, 8, 10),
+            end_date=date(2026, 8, 10),
+            environment="development",
+        )
+        assert result["total_cost"] == 0
+        assert result["daily_costs"] == []
+        assert result["options"]["environments"] == ["production"]
+
+    def test_inverted_range_is_rejected(self, service):
+        with pytest.raises(ValueError, match="start_date"):
+            service.get_explorer(start_date=date(2026, 8, 10), end_date=date(2026, 8, 1))
+
+    def test_range_over_366_days_is_rejected(self, service):
+        with pytest.raises(ValueError, match="366"):
+            service.get_explorer(start_date=date(2025, 1, 1), end_date=date(2026, 8, 26))

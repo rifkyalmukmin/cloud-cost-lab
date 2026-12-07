@@ -85,3 +85,36 @@ class TestCostAPI:
     def test_invalid_date_format(self, client):
         response = client.get("/api/cost/trend?start_date=invalid")
         assert response.status_code == 422
+
+    def test_summary_environment_filter(self, client):
+        full = client.get("/api/cost").json()
+        development = client.get("/api/cost?environment=development").json()
+        assert 0 < development["current_month_cost"] < full["current_month_cost"]
+        assert development["potential_savings"] == full["potential_savings"]
+
+    def test_explore_filters_and_comparison(self, client):
+        response = client.get(
+            "/api/cost/explore",
+            params={
+                "start_date": "2026-08-01",
+                "end_date": "2026-08-07",
+                "service": "Compute Engine",
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["day_count"] == 7
+        assert data["previous_period_start"] == "2026-07-25"
+        assert data["previous_period_end"] == "2026-07-31"
+        assert data["filters"]["service"] == "Compute Engine"
+        assert len(data["daily_costs"]) == 7
+        assert {row["value"] for row in data["by_service"]["breakdown"]} == {"Compute Engine"}
+        assert "Cloud SQL" in data["options"]["services"]
+
+    def test_explore_rejects_inverted_range(self, client):
+        response = client.get(
+            "/api/cost/explore",
+            params={"start_date": "2026-08-10", "end_date": "2026-08-01"},
+        )
+        assert response.status_code == 400
+        assert "start_date" in response.json()["detail"]
