@@ -87,7 +87,7 @@ export interface CostExplorerQuery {
   environment?: string;
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
@@ -389,6 +389,56 @@ export interface ForecastResponse {
 
 export async function getBudget(): Promise<BudgetStatus> {
   return fetchApi<BudgetStatus>("/api/budget");
+}
+
+export interface BudgetUpdate {
+  limit: number;
+  warning_threshold: number;
+  critical_threshold: number;
+}
+
+function budgetErrorMessage(status: number, payload: unknown): string {
+  const detail =
+    payload && typeof payload === "object" && "detail" in payload
+      ? (payload as { detail: unknown }).detail
+      : null;
+  if (typeof detail === "string") {
+    if (status === 401 && detail === "API principal is not configured") {
+      return "The web server has no API token. Set API_TOKEN in apps/web/.env.local so it matches the API.";
+    }
+    if (status === 401) {
+      return "The API rejected the token. API_TOKEN on the web server must match the API.";
+    }
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const first = detail.find(
+      (item): item is { msg: string } =>
+        typeof item === "object" && item !== null && "msg" in item && typeof item.msg === "string",
+    );
+    if (first) {
+      return first.msg.replace(/^Value error, /, "");
+    }
+  }
+  return `The API returned ${status}.`;
+}
+
+export async function updateBudget(input: BudgetUpdate): Promise<BudgetStatus> {
+  let response: Response;
+  try {
+    response = await fetch("/api/budget", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+  } catch {
+    throw new ApiError(0, "The API is not reachable.");
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(response.status, budgetErrorMessage(response.status, payload));
+  }
+  return payload as BudgetStatus;
 }
 
 export async function getForecast(): Promise<ForecastResponse> {

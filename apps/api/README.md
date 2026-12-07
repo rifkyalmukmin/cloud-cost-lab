@@ -35,15 +35,15 @@ apps/api/
 | Utilization | `GET /api/utilization`, `/cost-vs-utilization/data` |
 | Recommendations | `GET /api/recommendations` |
 | Savings lifecycle | `GET /api/savings`, `POST /api/savings/{id}/approve|reject|implement|verify` |
-| Budget, forecast, anomalies, policies | `GET /api/budget`, `/forecast`, `/anomalies`, `/policies` |
+| Budget, forecast, anomalies, policies | `GET /api/budget`, `PUT /api/budget`, `/forecast`, `/anomalies`, `/policies` |
 | AI (read-only) | `POST /api/ai/ask` |
 | Observability | `GET /api/observability/metrics`, `/slo`, `/alerts` |
 
 OpenAPI: http://localhost:8000/docs
 
-## Authentication (savings mutations)
+## Authentication (savings mutations and budget updates)
 
-`POST /api/savings/*` requires:
+`POST /api/savings/*` and `PUT /api/budget` require:
 
 - `API_TOKEN` and `API_PRINCIPAL` set on the API process
 - Header `Authorization: Bearer <API_TOKEN>`
@@ -60,7 +60,7 @@ See [`/.env.example`](../../.env.example). Common variables:
 | `DEMO_MODE` | `true` (default): mock billing, frozen demo date 26 Aug 2026 |
 | `DATABASE_URL` | Postgres when using persistence |
 | `PERSIST_LIFECYCLE` | `true` in Docker Compose: migrate + store recommendation state |
-| `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify. When `APP_ENV` is `production` or `prod`, startup fails if the token is still `dev-demo-token` or the database password is still `cloudcost`. |
+| `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify and for `PUT /api/budget`. When `APP_ENV` is `production` or `prod`, startup fails if the token is still `dev-demo-token` or the database password is still `cloudcost`. |
 | `GCP_BILLING_*` | Real billing when `DEMO_MODE=false` (install BigQuery client separately) |
 
 CORS allows `http://localhost:3000` and `http://127.0.0.1:3000`.

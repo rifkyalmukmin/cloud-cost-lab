@@ -175,7 +175,7 @@ Screenshots below are from the local demo. The snapshot date is 26 Aug 2026, and
 
 ### Budget
 
-![Budget page showing a $500 limit, current spend of $534.06, and an exceeded status](docs/screenshots/08-budget.png)
+![Budget page with a $500 limit, a utilization bar, current spend of $534.06, and an exceeded status](docs/screenshots/08-budget.png)
 
 ### Quick Start (Demo Mode — no GCP needed)
 
@@ -206,8 +206,8 @@ Both options use the same approval contract:
 
 | Service | Variables | Notes |
 |---------|-----------|--------|
-| API | `API_TOKEN`, `API_PRINCIPAL` | Required for `POST /api/savings/*` |
-| Web | `API_TOKEN`, `API_PRINCIPAL` in `apps/web/.env.local` (npm) or compose `environment` (Docker) | Next.js server adds `Authorization: Bearer` on approval actions; the browser never sees the token |
+| API | `API_TOKEN`, `API_PRINCIPAL` | Required for `POST /api/savings/*` and `PUT /api/budget` |
+| Web | `API_TOKEN`, `API_PRINCIPAL` in `apps/web/.env.local` (npm) or compose `environment` (Docker) | Next.js server adds `Authorization: Bearer` on approval actions and budget saves; the browser never sees the token |
 
 Default demo values: `API_TOKEN=dev-demo-token`, `API_PRINCIPAL=demo-approver`. Change both sides before any shared deployment.
 

@@ -15,7 +15,7 @@ Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](.
 | `/recommendations` | Prioritized recommendations with evidence |
 | `/approvals` | Approve, reject, implement, verify (server-side token) |
 | `/savings` | Potential vs realized + recent audit |
-| `/budget` | Limit, spend, projected status, alerts |
+| `/budget` | Editable limit and thresholds, utilization bar, projected status, alerts |
 | `/forecast` | 30-day range and daily table |
 | `/anomalies` | Z-score spikes from `/api/anomalies` |
 | `/policies` | Governance results from `/api/policies` |
@@ -27,7 +27,7 @@ Not implemented yet: `/reports`, `/settings`, full observability UI.
 
 ```text
 apps/web/
-├── app/                     routes + `app/api/savings/...` proxy for mutations
+├── app/                     routes + `app/api/savings/...` and `app/api/budget` proxies for mutations
 ├── components/
 │   ├── nav/app-shell.tsx    sidebar + mobile drawer + API status
 │   ├── layout/page-frame.tsx shared page header
@@ -53,12 +53,12 @@ Open **http://localhost:3000** (preferred over `127.0.0.1:3000` so CORS matches 
 
 | Variable | Purpose |
 |----------|---------|
-| `API_TOKEN` | Server-only; used by the approvals proxy (`Authorization: Bearer`) |
+| `API_TOKEN` | Server-only; used by the approvals and budget proxies (`Authorization: Bearer`) |
 | `API_PRINCIPAL` | Documented label; must match the API’s `API_PRINCIPAL` |
 | `API_BASE_URL` | Backend URL for server-side rewrites and proxy (default `http://127.0.0.1:8000`) |
 | `NEXT_PUBLIC_API_URL` | Optional. Leave **empty** in local dev so the browser calls same-origin `/api/*` via Next rewrites |
 
-**Approvals:** `API_TOKEN` must match the API’s `API_TOKEN` (`dev-demo-token` in the default demo). The browser never receives the token.
+**Approvals and budget saves:** `API_TOKEN` must match the API’s `API_TOKEN` (`dev-demo-token` in the default demo). The browser never receives the token. A saved budget stays in the API process and returns to the $500 demo default when that process restarts.
 
 ## Commands
 

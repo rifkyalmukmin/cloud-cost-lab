@@ -23,10 +23,12 @@ The budget monitoring system tracks spending against defined budgets and generat
 
 | Status | Condition | Description |
 |--------|-----------|-------------|
-| **HEALTHY** | < 70% | Spending is well within budget |
-| **WARNING** | 70-89% | Approaching warning threshold |
-| **CRITICAL** | 90-99% | Budget breach imminent |
+| **HEALTHY** | below the warning threshold | Spending is well within budget |
+| **WARNING** | at or above warning, below critical | Approaching the warning threshold |
+| **CRITICAL** | at or above critical, below 100% | Budget breach imminent |
 | **EXCEEDED** | ≥ 100% | Budget has been exceeded |
+
+The demo starts at warning 70% and critical 90%. `PUT /api/budget` can change those thresholds. A restart of the API process restores the defaults above. The change is kept in process memory.
 
 ## Threshold Testing
 
@@ -39,7 +41,27 @@ All boundary conditions tested:
 - 100% → EXCEEDED
 - 101% → EXCEEDED
 
-## API Endpoint
+## API Endpoints
+
+### PUT /api/budget
+
+Replace the monthly limit and thresholds. Requires the same bearer token as recommendation approvals (`Authorization: Bearer <API_TOKEN>`). The actor is not taken from the body.
+
+```json
+{
+  "limit": 800,
+  "warning_threshold": 60,
+  "critical_threshold": 85
+}
+```
+
+Rules:
+
+- `limit` is greater than 0 and at most 1,000,000, rounded to cents
+- both thresholds are greater than 0 and less than 100
+- `warning_threshold` is below `critical_threshold`
+
+A failed update leaves the previous budget in place. The response is the same shape as `GET /api/budget`.
 
 ### GET /api/budget
 

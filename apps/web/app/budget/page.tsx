@@ -6,7 +6,7 @@ export default function BudgetPage() {
     <PageFrame
       kicker="Guardrail"
       title="Budget"
-      description="Current spend and the month-end projection against the monthly limit."
+      description="Set the monthly limit and the warning and critical thresholds. Spend and the month-end projection are compared with that limit."
     >
       <BudgetContent />
     </PageFrame>
