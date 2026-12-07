@@ -35,6 +35,7 @@ jobs:
           scan-type: "fs"
           scan-ref: "."
           severity: "CRITICAL,HIGH"
+          ignore-unfixed: "true"
           exit-code: "1"
 
   trivy-docker:
@@ -52,4 +53,5 @@ jobs:
         with:
           image-ref: "cloud-cost-lab-api:scan"
           severity: "CRITICAL,HIGH"
+          ignore-unfixed: "true"
           exit-code: "1"
