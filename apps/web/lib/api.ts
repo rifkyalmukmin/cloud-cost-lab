@@ -465,6 +465,8 @@ export interface AuditEntry {
   timestamp: string;
   action: string;
   recommendation_id: string;
+  recommendation_title?: string;
+  resource_name?: string;
   actor: string;
   reason?: string;
   cost_before?: number;
@@ -472,12 +474,24 @@ export interface AuditEntry {
   realized_savings?: number;
 }
 
+export interface AuditLogResponse {
+  audit_log: AuditEntry[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
 export async function getSavingsSummary(): Promise<SavingsSummary> {
   return fetchApi<SavingsSummary>("/api/savings");
 }
 
-export async function getAuditLog(): Promise<{ audit_log: AuditEntry[]; total: number }> {
-  return fetchApi<{ audit_log: AuditEntry[]; total: number }>("/api/savings/audit-log");
+export async function getAuditLog(page = 1, pageSize = 20): Promise<AuditLogResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  return fetchApi<AuditLogResponse>(`/api/savings/audit-log?${params}`);
 }
 
 export interface AdvisorAnswer {

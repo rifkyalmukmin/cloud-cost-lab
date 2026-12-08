@@ -34,7 +34,7 @@ apps/api/
 | Resources | `GET /api/resources`, `/api/resources/{id}` |
 | Utilization | `GET /api/utilization`, `/cost-vs-utilization/data` |
 | Recommendations | `GET /api/recommendations` |
-| Savings lifecycle | `GET /api/savings`, `POST /api/savings/{id}/approve|reject|implement|verify` |
+| Savings lifecycle | `GET /api/savings`, `GET /api/savings/audit-log?page&page_size`, `POST /api/savings/{id}/approve|reject|implement|verify` |
 | Budget, forecast, anomalies, policies | `GET /api/budget`, `PUT /api/budget`, `/forecast`, `/anomalies`, `/policies` |
 | AI (read-only) | `POST /api/ai/ask` |
 | Observability | `GET /api/observability/metrics`, `/slo`, `/alerts` |

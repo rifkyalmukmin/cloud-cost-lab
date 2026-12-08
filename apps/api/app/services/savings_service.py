@@ -276,8 +276,47 @@ class SavingsService:
         }
 
     def get_audit_log(self) -> list[dict]:
-        """Get the full audit log of lifecycle transitions."""
-        return list(reversed(self._audit_log))
+        """Return every lifecycle event, newest timestamp first.
+
+        Events written at the same timestamp keep the later write first.
+        """
+        indexed = list(enumerate(self._audit_log))
+        indexed.sort(key=lambda pair: (pair[1].get("timestamp", ""), pair[0]), reverse=True)
+        return [self._public_audit_entry(entry) for _, entry in indexed]
+
+    def get_audit_page(self, page: int = 1, page_size: int = 20) -> dict:
+        """Return one page of the audit log.
+
+        ``total`` is the full event count. A page past the end is empty.
+        """
+        if page < 1:
+            raise ValueError("page must be at least 1")
+        if page_size < 1 or page_size > 100:
+            raise ValueError("page_size must be from 1 to 100")
+        entries = self.get_audit_log()
+        total = len(entries)
+        total_pages = (total + page_size - 1) // page_size if total else 0
+        start = (page - 1) * page_size
+        return {
+            "audit_log": entries[start : start + page_size],
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": total_pages,
+        }
+
+    def _public_audit_entry(self, entry: dict) -> dict:
+        public = dict(entry)
+        state = self._recommendations_state.get(entry.get("recommendation_id"))
+        if not state:
+            return public
+        title = state.get("title")
+        resource_name = state.get("resource_name")
+        if title:
+            public["recommendation_title"] = title
+        if resource_name:
+            public["resource_name"] = resource_name
+        return public
 
     def _get_or_create_state(self, rec_id: str) -> Optional[dict]:
         """Get existing state or initialize from recommendation engine."""

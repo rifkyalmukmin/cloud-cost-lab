@@ -230,6 +230,39 @@ class TestAuditLog:
         log = fresh_service.get_audit_log()
         assert log[0]["reason"] == "not needed"
 
+    def test_audit_page_splits_newest_first(self, service):
+        full = service.get_audit_log()
+        assert len(full) > 2
+        timestamps = [entry["timestamp"] for entry in full]
+        assert timestamps == sorted(timestamps, reverse=True)
+        first = service.get_audit_page(page=1, page_size=2)
+        second = service.get_audit_page(page=2, page_size=2)
+        assert first["total"] == len(full)
+        assert first["page"] == 1
+        assert first["page_size"] == 2
+        assert first["total_pages"] == (len(full) + 1) // 2
+        assert [entry["timestamp"] for entry in first["audit_log"]] == [
+            entry["timestamp"] for entry in full[:2]
+        ]
+        assert [entry["timestamp"] for entry in second["audit_log"]] == [
+            entry["timestamp"] for entry in full[2:4]
+        ]
+        assert first["audit_log"][0]["recommendation_title"]
+        assert first["audit_log"][0]["resource_name"]
+
+    def test_audit_page_past_the_end_is_empty(self, service):
+        page = service.get_audit_page(page=99, page_size=20)
+        assert page["audit_log"] == []
+        assert page["total"] == len(service.get_audit_log())
+        assert page["page"] == 99
+
+    def test_audit_page_rejects_out_of_range_size(self, service):
+        with pytest.raises(ValueError):
+            service.get_audit_page(page=0, page_size=20)
+        with pytest.raises(ValueError):
+            service.get_audit_page(page=1, page_size=101)
+        assert service.get_audit_log()
+
 
 class TestSavingsAuth:
     def test_require_principal_rejects_missing_configuration(self, monkeypatch):
@@ -336,8 +369,25 @@ class TestSavingsAPI:
         response = client.get("/api/savings/audit-log")
         assert response.status_code == 200
         data = response.json()
-        assert "audit_log" in data
-        assert "total" in data
+        assert data["page"] == 1
+        assert data["page_size"] == 20
+        assert data["total"] == len(data["audit_log"])
+        assert data["total_pages"] == 1
+        verified = next(entry for entry in data["audit_log"] if entry["action"] == "VERIFIED")
+        assert verified["cost_before"] > verified["cost_after"]
+        assert "recommendation_title" in verified
+
+    def test_audit_log_page_size_limits_the_page(self, client):
+        response = client.get("/api/savings/audit-log?page=1&page_size=2")
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["audit_log"]) == 2
+        assert data["total"] > 2
+        assert data["total_pages"] > 1
+
+    def test_audit_log_rejects_unbounded_page_size(self, client):
+        assert client.get("/api/savings/audit-log?page=0").status_code == 422
+        assert client.get("/api/savings/audit-log?page_size=101").status_code == 422
 
     def test_get_recommendation_state(self, client):
         recs_response = client.get("/api/recommendations")

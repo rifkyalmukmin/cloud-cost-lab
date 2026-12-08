@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
 from app.auth import require_principal
@@ -39,10 +39,12 @@ def get_savings_summary():
 
 
 @router.get("/audit-log")
-def get_audit_log():
-    """Get audit log of all recommendation lifecycle transitions."""
-    log = savings_service.get_audit_log()
-    return {"audit_log": log, "total": len(log)}
+def get_audit_log(
+    page: int = Query(1, ge=1, description="Page number, starting at 1"),
+    page_size: int = Query(20, ge=1, le=100, description="Events per page"),
+):
+    """Get one page of recommendation lifecycle events, newest first."""
+    return savings_service.get_audit_page(page, page_size)
 
 
 @router.get("/{recommendation_id}")

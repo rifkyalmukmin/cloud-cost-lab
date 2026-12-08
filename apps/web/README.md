@@ -14,7 +14,7 @@ Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](.
 | `/utilization` | Cost vs CPU scatter + utilization table |
 | `/recommendations` | Prioritized recommendations with evidence |
 | `/approvals` | Approve, reject, implement, verify (server-side token) |
-| `/savings` | Potential vs realized + recent audit |
+| `/savings` | Potential vs realized, plus a paginated audit log with actor and before/after cost |
 | `/budget` | Editable limit and thresholds, utilization bar, projected status, alerts |
 | `/forecast` | 30-day range and daily table |
 | `/anomalies` | Z-score spikes from `/api/anomalies` |

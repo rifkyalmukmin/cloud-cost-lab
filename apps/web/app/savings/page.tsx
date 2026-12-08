@@ -6,7 +6,7 @@ export default function SavingsPage() {
     <PageFrame
       kicker="Outcomes"
       title="Savings"
-      description="Potential savings are estimates. Realized savings appear only after an observed cost is recorded."
+      description="Potential savings are estimates. Realized savings appear only after an observed cost is recorded. The audit log lists every lifecycle action."
     >
       <SavingsContent />
     </PageFrame>

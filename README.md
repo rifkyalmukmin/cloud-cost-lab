@@ -167,7 +167,7 @@ Screenshots below are from the local demo. The snapshot date is 26 Aug 2026, and
 
 ### Savings
 
-![Savings cards separating open potential from $10.80 of realized savings, plus the audit log](docs/screenshots/06-savings.png)
+![Savings cards with $10.80 realized, and the first page of the audit log showing the verified before and after cost](docs/screenshots/06-savings.png)
 
 ### Forecast
 
