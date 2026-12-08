@@ -307,7 +307,10 @@ class SavingsService:
 
     def _public_audit_entry(self, entry: dict) -> dict:
         public = dict(entry)
-        state = self._recommendations_state.get(entry.get("recommendation_id"))
+        recommendation_id = entry.get("recommendation_id")
+        if not isinstance(recommendation_id, str):
+            return public
+        state = self._recommendations_state.get(recommendation_id)
         if not state:
             return public
         title = state.get("title")
