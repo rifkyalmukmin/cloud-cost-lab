@@ -36,6 +36,7 @@ apps/api/
 | Recommendations | `GET /api/recommendations` |
 | Savings lifecycle | `GET /api/savings`, `GET /api/savings/audit-log?page&page_size`, `POST /api/savings/{id}/approve|reject|implement|verify` |
 | Budget, forecast, anomalies, policies | `GET /api/budget`, `PUT /api/budget`, `/forecast`, `/anomalies`, `/policies` |
+| Reports | `GET /api/reports/weekly` composes the cost explorer, anomaly detector, monthly budget, and open savings into markdown |
 | AI (read-only) | `POST /api/ai/ask` |
 | Observability | `GET /api/observability/metrics`, `/slo`, `/alerts` |
 

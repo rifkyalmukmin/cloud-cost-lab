@@ -20,9 +20,10 @@ Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](.
 | `/anomalies` | Z-score spikes from `/api/anomalies` |
 | `/policies` | Governance results from `/api/policies` |
 | `/system` | API health, readiness, billing freshness, and SLO status |
+| `/reports` | Weekly markdown report from cost, anomalies, budget, and open savings |
 | `/ai` | Read-only cost advisor (`POST /api/ai/ask`) |
 
-Not implemented yet: `/reports`, `/settings`.
+Not implemented yet: `/settings`.
 
 ## Layout
 

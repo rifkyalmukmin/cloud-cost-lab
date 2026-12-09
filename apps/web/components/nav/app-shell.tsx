@@ -7,6 +7,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCheck,
+  FileText,
   HeartPulse,
   LayoutDashboard,
   Lightbulb,
@@ -32,6 +33,7 @@ const GROUPS = [
       { href: "/forecast", label: "Forecast", icon: TrendingUp },
       { href: "/budget", label: "Budget", icon: Wallet },
       { href: "/anomalies", label: "Anomalies", icon: AlertTriangle },
+      { href: "/reports", label: "Reports", icon: FileText },
     ],
   },
   {

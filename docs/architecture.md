@@ -66,7 +66,7 @@ Cloud Cost Lab is a modular FinOps platform that collects cloud cost and utiliza
 │                                                          │
 │  /api/cost | /api/resources | /api/recommendations       │
 │  /api/forecast | /api/budget | /api/anomalies            │
-│  /api/savings | /api/finops-score                        │
+│  /api/savings | /api/reports/weekly | /api/finops-score  │
 └─────────────────────────┬───────────────────────────────┘
                           │
                           ▼
@@ -74,7 +74,7 @@ Cloud Cost Lab is a modular FinOps platform that collects cloud cost and utiliza
 │                   Next.js Frontend                        │
 │                                                          │
 │  Dashboard | Cost Explorer | Resources | Recommendations │
-│  Forecast | Budget | Utilization | AI Advisor            │
+│  Forecast | Budget | Reports | Utilization | Advisor     │
 └─────────────────────────────────────────────────────────┘
 ```
 

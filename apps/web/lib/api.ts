@@ -560,6 +560,91 @@ export async function getSlo(): Promise<SloStatus> {
   return fetchApi<SloStatus>("/api/observability/slo");
 }
 
+export interface WeeklyServiceCost {
+  value: string;
+  net_cost: number;
+  percentage: number;
+}
+
+export interface WeeklyPeakDay {
+  date: string;
+  net_cost: number;
+}
+
+export interface WeeklyAnomaly {
+  date: string;
+  actual: number;
+  expected: number;
+  percentage_change: number;
+  z_score: number;
+  severity: string;
+  top_service: string;
+}
+
+export interface WeeklyOpenRecommendation {
+  id: string;
+  title: string;
+  resource_name: string;
+  potential_savings: number;
+  risk: string;
+  confidence: string;
+  effort: string;
+}
+
+export interface WeeklyReport {
+  kind: string;
+  period_start: string;
+  period_end: string;
+  generated_at: string;
+  snapshot_label: string;
+  currency: string;
+  cost: {
+    total_cost: number;
+    previous_period_start: string;
+    previous_period_end: string;
+    previous_period_cost: number;
+    change_percent: number | null;
+    average_daily_cost: number;
+    day_count: number;
+    days_with_data: number;
+    by_service: WeeklyServiceCost[];
+    peak_days: WeeklyPeakDay[];
+  };
+  anomalies: {
+    lookback_days: number;
+    method: string;
+    threshold: string;
+    lookback_count: number;
+    in_week: WeeklyAnomaly[];
+    outside_week: WeeklyAnomaly[];
+    error: string | null;
+  };
+  budget: {
+    as_of: string;
+    note: string;
+    limit: number;
+    spend: number;
+    utilization_pct: number;
+    remaining: number;
+    status: string;
+    projected_spend: number;
+    projected_utilization_pct: number;
+    projected_status: string;
+    currency: string;
+  };
+  savings: {
+    open_count: number;
+    open_potential_savings: number;
+    realized_savings: number;
+    open_recommendations: WeeklyOpenRecommendation[];
+  };
+  markdown: string;
+}
+
+export async function getWeeklyReport(): Promise<WeeklyReport> {
+  return fetchApi<WeeklyReport>("/api/reports/weekly");
+}
+
 export interface PolicyCheck {
   policy: string;
   status: string;

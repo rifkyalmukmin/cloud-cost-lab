@@ -18,6 +18,7 @@ from app.routers import (
     observability,
     policies,
     recommendations,
+    reports,
     resources,
     savings,
     utilization,
@@ -85,6 +86,7 @@ app.include_router(anomalies.router)
 app.include_router(monitoring.router)
 app.include_router(observability.router)
 app.include_router(savings.router)
+app.include_router(reports.router)
 app.include_router(ai.router)
 
 
