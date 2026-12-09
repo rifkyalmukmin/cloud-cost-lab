@@ -526,6 +526,40 @@ export async function getReady(): Promise<ReadyStatus> {
   return fetchApi<ReadyStatus>("/ready");
 }
 
+export interface DataFreshness {
+  last_updated: string | null;
+  data_age_hours: number | null;
+  status: string;
+}
+
+export interface SliStatus {
+  current: number;
+  target: number;
+  unit: string;
+  status: string;
+}
+
+export interface SloTarget {
+  target: number;
+  unit: string;
+  description: string;
+}
+
+export interface SloStatus {
+  overall_status: string;
+  slis: Record<string, SliStatus>;
+  slo_targets: Record<string, SloTarget>;
+  evaluated_at: string;
+}
+
+export async function getDataFreshness(): Promise<DataFreshness> {
+  return fetchApi<DataFreshness>("/data-freshness");
+}
+
+export async function getSlo(): Promise<SloStatus> {
+  return fetchApi<SloStatus>("/api/observability/slo");
+}
+
 export interface PolicyCheck {
   policy: string;
   status: string;

@@ -19,9 +19,10 @@ Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](.
 | `/forecast` | 30-day range and daily table |
 | `/anomalies` | Z-score spikes from `/api/anomalies` |
 | `/policies` | Governance results from `/api/policies` |
+| `/system` | API health, readiness, billing freshness, and SLO status |
 | `/ai` | Read-only cost advisor (`POST /api/ai/ask`) |
 
-Not implemented yet: `/reports`, `/settings`, full observability UI.
+Not implemented yet: `/reports`, `/settings`.
 
 ## Layout
 

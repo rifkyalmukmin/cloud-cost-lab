@@ -7,6 +7,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCheck,
+  HeartPulse,
   LayoutDashboard,
   Lightbulb,
   Menu,
@@ -47,6 +48,7 @@ const GROUPS = [
     label: "Control",
     links: [
       { href: "/policies", label: "Policies", icon: Shield },
+      { href: "/system", label: "System", icon: HeartPulse },
       { href: "/ai", label: "Advisor", icon: Sparkles },
     ],
   },
@@ -202,7 +204,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="hidden text-sm text-muted-foreground md:block">
             Cost, utilization, and approval in one place
           </p>
-          <p className="ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
+          <Link
+            href="/system"
+            aria-label={`${
+              offline
+                ? "API unreachable"
+                : health
+                  ? `API ${health.status}, ${provider}`
+                  : "Connecting to API"
+            }. Open system status`}
+            className="ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+          >
             <span
               className={`size-2 rounded-full ${offline ? "bg-rose-500" : "bg-emerald-500"}`}
               aria-hidden="true"
@@ -212,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               : health
                 ? `API ${health.status} · ${provider}`
                 : "Connecting to API"}
-          </p>
+          </Link>
         </header>
         <div id="main-content" className="flex-1">
           {children}
