@@ -154,7 +154,7 @@ gcloud projects add-iam-policy-binding PROJECT_ID \
 ### Install Dependencies
 
 ```bash
-pip install google-cloud-monitoring
+pip install -r requirements-gcp.txt
 ```
 
 ## Data Freshness

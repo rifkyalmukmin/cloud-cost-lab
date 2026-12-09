@@ -82,8 +82,10 @@ GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 ```bash
 cd apps/api
 source .venv/bin/activate
-pip install google-cloud-bigquery
+pip install -r requirements-gcp.txt
 ```
+
+`requirements.txt` stays free of the GCP clients so demo mode and the default image do not install them. If `DEMO_MODE=false` and any of `GCP_BILLING_PROJECT`, `GCP_BILLING_DATASET`, or `GCP_BILLING_TABLE` is empty, the API stops during startup and the error names those variables. Startup does not run a BigQuery query.
 
 ## Step 8: Verify
 
@@ -164,8 +166,11 @@ Benefits:
 
 ### "google-cloud-bigquery not installed"
 ```bash
-pip install google-cloud-bigquery
+pip install -r requirements-gcp.txt
 ```
+
+### "Empty variables: GCP_BILLING_..."
+Set each named variable, or set `DEMO_MODE=true`. The process has not queried BigQuery.
 
 ### "Failed to initialize BigQuery client"
 - Check GOOGLE_APPLICATION_CREDENTIALS path

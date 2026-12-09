@@ -180,7 +180,7 @@ class TestProviderFactory:
         mock_settings.gcp_billing_project = None
         mock_settings.gcp_billing_dataset = None
         mock_settings.gcp_billing_table = None
-        with pytest.raises(RuntimeError, match="GCP billing integration requires"):
+        with pytest.raises(RuntimeError, match="Empty variables: GCP_BILLING_PROJECT, GCP_BILLING_DATASET, GCP_BILLING_TABLE"):
             create_billing_provider()
 
     @patch("app.providers.factory.settings")

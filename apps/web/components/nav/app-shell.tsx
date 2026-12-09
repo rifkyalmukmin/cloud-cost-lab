@@ -21,8 +21,9 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import type { HealthStatus, ReadyStatus } from "@/lib/api";
-import { getHealth, getReady } from "@/lib/api";
+import type { DataFreshness, HealthStatus, ReadyStatus } from "@/lib/api";
+import { getDataFreshness, getHealth, getReady } from "@/lib/api";
+import { headerStatus } from "@/lib/header-status";
 
 const GROUPS = [
   {
@@ -106,6 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const open = openPath === pathname;
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [ready, setReady] = useState<ReadyStatus | null>(null);
+  const [freshness, setFreshness] = useState<DataFreshness | null>(null);
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -133,12 +135,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           setOffline(true);
         }
       });
+    getDataFreshness()
+      .then((value) => {
+        if (!cancelled) setFreshness(value);
+      })
+      .catch(() => {
+        if (!cancelled) setFreshness(null);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const provider = ready?.provider === "gcp" ? "GCP billing" : "Demo data";
+  const statusText = headerStatus(offline, health, ready, freshness);
 
   return (
     <div className="flex min-h-screen">
@@ -208,24 +217,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </p>
           <Link
             href="/system"
-            aria-label={`${
-              offline
-                ? "API unreachable"
-                : health
-                  ? `API ${health.status}, ${provider}`
-                  : "Connecting to API"
-            }. Open system status`}
+            aria-label={`${statusText}. Open system status`}
             className="ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
           >
             <span
               className={`size-2 rounded-full ${offline ? "bg-rose-500" : "bg-emerald-500"}`}
               aria-hidden="true"
             />
-            {offline
-              ? "API unreachable"
-              : health
-                ? `API ${health.status} · ${provider}`
-                : "Connecting to API"}
+            {statusText}
           </Link>
         </header>
         <div id="main-content" className="flex-1">

@@ -62,7 +62,7 @@ See [`/.env.example`](../../.env.example). Common variables:
 | `DATABASE_URL` | Postgres when using persistence |
 | `PERSIST_LIFECYCLE` | `true` in Docker Compose: migrate + store recommendation state |
 | `API_TOKEN` / `API_PRINCIPAL` | Required for approve / reject / implement / verify and for `PUT /api/budget`. When `APP_ENV` is `production` or `prod`, startup fails if the token is still `dev-demo-token` or the database password is still `cloudcost`. |
-| `GCP_BILLING_*` | Real billing when `DEMO_MODE=false` (install BigQuery client separately) |
+| `GCP_BILLING_PROJECT`, `GCP_BILLING_DATASET`, `GCP_BILLING_TABLE` | Required together when `DEMO_MODE=false`. Startup names each empty variable and does not query BigQuery. Install `requirements-gcp.txt` first. |
 
 CORS allows `http://localhost:3000` and `http://127.0.0.1:3000`.
 

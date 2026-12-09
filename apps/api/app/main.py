@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.observability.middleware import MetricsMiddleware
+from app.providers.gcp_config import assert_live_gcp_config
 from app.routers import (
     ai,
     anomalies,
@@ -41,6 +42,7 @@ logger = structlog.get_logger()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     assert_production_secrets(settings)
+    assert_live_gcp_config(settings)
     logger.info(
         "app_started",
         environment=settings.app_env,

@@ -2,6 +2,7 @@
 
 from app.config import settings
 from app.providers.base import BillingDataProvider
+from app.providers.gcp_config import billing_identifiers
 from app.providers.mock_provider import MockBillingProvider
 
 
@@ -16,19 +17,5 @@ def create_billing_provider() -> BillingDataProvider:
 
     from app.providers.gcp_provider import GCPBillingProvider
 
-    project = settings.gcp_billing_project
-    dataset = settings.gcp_billing_dataset
-    table = settings.gcp_billing_table
-
-    if project is None or dataset is None or table is None:
-        raise RuntimeError(
-            "GCP billing integration requires GCP_BILLING_PROJECT, "
-            "GCP_BILLING_DATASET, and GCP_BILLING_TABLE environment variables. "
-            "Set DEMO_MODE=true to use mock data instead."
-        )
-
-    return GCPBillingProvider(
-        project=project,
-        dataset=dataset,
-        table=table,
-    )
+    project, dataset, table = billing_identifiers(settings)
+    return GCPBillingProvider(project=project, dataset=dataset, table=table)

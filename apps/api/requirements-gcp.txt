@@ -1,0 +1,4 @@
+# Optional clients for DEMO_MODE=false. The default image and requirements.txt stay without them.
+# pip install -r requirements-gcp.txt
+google-cloud-bigquery==3.47.1
+google-cloud-monitoring==2.32.0

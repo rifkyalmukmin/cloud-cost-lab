@@ -80,7 +80,7 @@ class GCPBillingProvider(BillingDataProvider):
         except ImportError:
             raise GCPBillingProviderError(
                 "google-cloud-bigquery not installed. "
-                "Install with: pip install google-cloud-bigquery"
+                "Install with: pip install -r requirements-gcp.txt"
             )
         except Exception as e:
             raise GCPBillingProviderError(
