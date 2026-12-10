@@ -129,6 +129,24 @@ export async function getCostByEnvironment(): Promise<CostBreakdownResponse> {
   return fetchApi<CostBreakdownResponse>("/api/cost/by-environment");
 }
 
+export interface FinOpsDimension {
+  key: string;
+  name: string;
+  score: number;
+  basis: string;
+}
+
+export interface FinOpsScore {
+  label: string;
+  score: number;
+  dimensions: FinOpsDimension[];
+  evaluated_at: string;
+}
+
+export async function getFinOpsScore(): Promise<FinOpsScore> {
+  return fetchApi<FinOpsScore>("/api/finops-score");
+}
+
 export async function getCostExplorer(query: CostExplorerQuery = {}): Promise<CostExplorerResponse> {
   const search = new URLSearchParams();
   if (query.start_date) search.set("start_date", query.start_date);

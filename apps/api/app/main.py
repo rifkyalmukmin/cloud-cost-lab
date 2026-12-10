@@ -13,6 +13,7 @@ from app.routers import (
     anomalies,
     budget,
     cost,
+    finops,
     forecast,
     health,
     monitoring,
@@ -84,6 +85,7 @@ app.include_router(recommendations.router)
 app.include_router(budget.router)
 app.include_router(policies.router)
 app.include_router(forecast.router)
+app.include_router(finops.router)
 app.include_router(anomalies.router)
 app.include_router(monitoring.router)
 app.include_router(observability.router)

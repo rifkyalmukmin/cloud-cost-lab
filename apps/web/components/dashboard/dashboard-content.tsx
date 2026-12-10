@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BreakdownChart } from "./breakdown-chart";
 import { CostSummaryCard } from "./cost-summary-card";
 import { CostTrendChart } from "./cost-trend-chart";
-import { BreakdownChart } from "./breakdown-chart";
+import { FinOpsScoreCard } from "./finops-score-card";
 import type {
   CostSummary,
   CostTrendResponse,
@@ -28,33 +29,32 @@ export function DashboardContent() {
   const [byService, setByService] = useState<CostBreakdownResponse | null>(null);
   const [byProject, setByProject] = useState<CostBreakdownResponse | null>(null);
   const [byEnvironment, setByEnvironment] = useState<CostBreakdownResponse | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const loading = !error && summary === null;
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true);
-        setError(false);
-        const [s, t, svc, proj, env] = await Promise.all([
-          getCostSummary(),
-          getCostTrend(),
-          getCostByService(),
-          getCostByProject(),
-          getCostByEnvironment(),
-        ]);
+    let cancelled = false;
+    Promise.all([
+      getCostSummary(),
+      getCostTrend(),
+      getCostByService(),
+      getCostByProject(),
+      getCostByEnvironment(),
+    ])
+      .then(([s, t, svc, proj, env]) => {
+        if (cancelled) return;
         setSummary(s);
         setTrend(t);
         setByService(svc);
         setByProject(proj);
         setByEnvironment(env);
-      } catch {
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -106,6 +106,8 @@ export function DashboardContent() {
           error={error}
         />
       </div>
+
+      <FinOpsScoreCard />
 
       <CostTrendChart
         data={trend?.daily_costs ?? null}

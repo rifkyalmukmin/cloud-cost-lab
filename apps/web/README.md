@@ -8,7 +8,7 @@ Legacy UI and tests from an older stack are under [`archive/origin-main/web/`](.
 
 | Route | Description |
 |-------|-------------|
-| `/` | Overview — MTD cost, MoM, projection, trend, breakdowns |
+| `/` | Overview — MTD cost, MoM, projection, trend, breakdowns, and a FinOps health heuristic |
 | `/cost` | Cost explorer (same charts as overview) |
 | `/resources`, `/resources/[id]` | Inventory and detail |
 | `/utilization` | Cost vs CPU scatter + utilization table |

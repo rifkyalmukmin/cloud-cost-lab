@@ -295,7 +295,6 @@ This project practices what it preaches:
 ## Future Roadmap
 
 - Multi-cloud support (AWS, Azure providers)
-- FinOps score (visibility, allocation, optimization, governance dimensions)
 - Cost reports generation (daily/weekly/monthly)
 - Kubernetes (GKE) cost optimization
 - Cloud Run optimization
