@@ -4,7 +4,7 @@ services:
       context: ./apps/api
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - DEMO_MODE=true
       - APP_ENV=development
@@ -47,7 +47,7 @@ services:
   db:
     image: postgres:15-alpine
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_USER=cloudcost
       - POSTGRES_PASSWORD=cloudcost

@@ -1,10 +1,11 @@
 from contextlib import asynccontextmanager
 
 import structlog
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.auth import require_read_access, validate_runtime_security
 from app.config import settings
 from app.observability.middleware import MetricsMiddleware
 from app.providers.gcp_config import assert_live_gcp_config
@@ -42,6 +43,7 @@ logger = structlog.get_logger()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_runtime_security()
     assert_production_secrets(settings)
     assert_live_gcp_config(settings)
     logger.info(
@@ -77,21 +79,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_api_read_guard = [Depends(require_read_access)]
+
 app.include_router(health.router)
-app.include_router(cost.router)
-app.include_router(resources.router)
-app.include_router(utilization.router)
-app.include_router(recommendations.router)
-app.include_router(budget.router)
-app.include_router(policies.router)
-app.include_router(forecast.router)
-app.include_router(finops.router)
-app.include_router(anomalies.router)
-app.include_router(monitoring.router)
-app.include_router(observability.router)
-app.include_router(savings.router)
-app.include_router(reports.router)
-app.include_router(ai.router)
+app.include_router(cost.router, dependencies=_api_read_guard)
+app.include_router(resources.router, dependencies=_api_read_guard)
+app.include_router(utilization.router, dependencies=_api_read_guard)
+app.include_router(recommendations.router, dependencies=_api_read_guard)
+app.include_router(budget.router, dependencies=_api_read_guard)
+app.include_router(policies.router, dependencies=_api_read_guard)
+app.include_router(forecast.router, dependencies=_api_read_guard)
+app.include_router(finops.router, dependencies=_api_read_guard)
+app.include_router(anomalies.router, dependencies=_api_read_guard)
+app.include_router(monitoring.router, dependencies=_api_read_guard)
+app.include_router(observability.router, dependencies=_api_read_guard)
+app.include_router(savings.router, dependencies=_api_read_guard)
+app.include_router(reports.router, dependencies=_api_read_guard)
+app.include_router(ai.router, dependencies=_api_read_guard)
 
 
 @app.exception_handler(Exception)

@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.auth import require_read_access
 from app.config import settings
 from app.services.cost_service import cost_service
 
@@ -26,7 +27,7 @@ def ready():
     }
 
 
-@router.get("/data-freshness")
+@router.get("/data-freshness", dependencies=[Depends(require_read_access)])
 def data_freshness():
     """Get data freshness status (FRESH/STALE/UNKNOWN)."""
     return cost_service.get_data_freshness()
