@@ -101,8 +101,8 @@ def _provider(rows=None, error=None) -> tuple[GCPBillingProvider, StubClient]:
 def _valid_row(**overrides) -> StubRow:
     data = {
         "usage_date": date(2026, 9, 1),
-        "project_id": "learn-cloud-gcp-506920",
-        "project_name": "Learn Cloud GCP",
+        "project_id": "example-gcp-project-123456",
+        "project_name": "Example GCP Project",
         "service_name": "Compute Engine",
         "sku_description": "N1 Predefined Instance Core running in Americas",
         "resource_id": "//compute.googleapis.com/projects/p/zones/z/instances/vm-1",
@@ -110,14 +110,14 @@ def _valid_row(**overrides) -> StubRow:
         "region": "us-central1",
         "labels": [
             {"key": "environment", "value": "production"},
-            {"key": "owner", "value": "rifky"},
+            {"key": "owner", "value": "finops-team"},
         ],
         "cost": 1.5,
         "credits": 0.25,
         "usage_amount": 24.0,
         "usage_unit": "hour",
         "currency": "USD",
-        "billing_account_id": "012C25-4E479C-6B88C8",
+        "billing_account_id": "000000-000000-000000",
     }
     data.update(overrides)
     return StubRow(data)
@@ -137,13 +137,13 @@ def test_valid_response_maps_to_snapshot() -> None:
     assert snapshot.services[0].display_name == "Compute Engine"
 
     assert len(snapshot.projects) == 1
-    assert snapshot.projects[0].project_id == "learn-cloud-gcp-506920"
+    assert snapshot.projects[0].project_id == "example-gcp-project-123456"
 
     assert len(snapshot.resources) == 1
     resource = snapshot.resources[0]
     assert resource.resource_id.startswith("//compute.googleapis.com/")
     assert resource.environment == "production"  # from the label
-    assert resource.owner == "rifky"
+    assert resource.owner == "finops-team"
     assert resource.labels["environment"] == "production"
     assert resource.type == "gcp_resource"  # export schema has no type column
 
@@ -163,7 +163,7 @@ def test_missing_resource_becomes_unattributed_bucket() -> None:
 
     assert len(snapshot.resources) == 1
     bucket = snapshot.resources[0]
-    assert bucket.resource_id == "unattributed:learn-cloud-gcp-506920:compute-engine"
+    assert bucket.resource_id == "unattributed:example-gcp-project-123456:compute-engine"
     assert bucket.type == "unattributed"
     assert bucket.status == "UNATTRIBUTED"
     # ...and without an environment label the environment is UNALLOCATED

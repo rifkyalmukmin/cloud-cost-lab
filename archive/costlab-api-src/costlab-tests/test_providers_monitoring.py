@@ -27,7 +27,7 @@ from costlab.recommendations.rules import IdleComputeRule
 
 def _settings(**overrides) -> SimpleNamespace:
     base = dict(
-        gcp_monitoring_project="learn-cloud-gcp-506920",
+        gcp_monitoring_project="example-gcp-project-123456",
         gcp_monitoring_max_days=30,
         gcp_monitoring_max_age_days=7,
     )

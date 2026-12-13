@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.auth import require_read_access, validate_runtime_security
+from app.auth import require_read_access, requires_strict_auth, validate_runtime_security
 from app.config import settings
 from app.observability.middleware import MetricsMiddleware
 from app.providers.gcp_config import assert_live_gcp_config
@@ -60,11 +60,16 @@ async def lifespan(app: FastAPI):
     yield
 
 
+_strict_mode = requires_strict_auth()
+
 app = FastAPI(
     title="Cloud Cost Lab API",
     description="GCP FinOps & Cloud Cost Optimization Platform",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url=None if _strict_mode else "/docs",
+    redoc_url=None if _strict_mode else "/redoc",
+    openapi_url=None if _strict_mode else "/openapi.json",
 )
 
 app.add_middleware(MetricsMiddleware)
@@ -74,9 +79,9 @@ app.add_middleware(
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type", "X-Request-ID"],
 )
 
 _api_read_guard = [Depends(require_read_access)]
