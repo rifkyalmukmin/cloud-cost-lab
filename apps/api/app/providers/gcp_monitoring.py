@@ -10,12 +10,15 @@ Requires:
 """
 
 import logging
-from datetime import date, datetime, timedelta
+import re
+from datetime import UTC, date, datetime, timedelta
 from typing import Optional
 
 from app.providers.monitoring_base import MetricsFreshness, MonitoringDataProvider
 
 logger = logging.getLogger(__name__)
+
+_RESOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,256}$")
 
 
 class GCPMonitoringProviderError(Exception):
@@ -69,10 +72,13 @@ class GCPMonitoringProvider(MonitoringDataProvider):
             client = self._get_client()
             project_name = f"projects/{self.project_id}"
 
+            if not isinstance(resource_id, str) or not _RESOURCE_ID_RE.fullmatch(resource_id):
+                raise GCPMonitoringProviderError("Invalid resource_id for Cloud Monitoring filter")
+
             start_ts = Timestamp()
-            start_ts.FromDatetime(datetime.combine(start, datetime.min.time()))
+            start_ts.FromDatetime(datetime.combine(start, datetime.min.time(), tzinfo=UTC))
             end_ts = Timestamp()
-            end_ts.FromDatetime(datetime.combine(end, datetime.max.time()))
+            end_ts.FromDatetime(datetime.combine(end, datetime.max.time(), tzinfo=UTC))
 
             interval = monitoring_v3.TimeInterval(
                 start_time=start_ts,
@@ -149,7 +155,7 @@ class GCPMonitoringProvider(MonitoringDataProvider):
         try:
             self._get_client()
             return MetricsFreshness(
-                last_updated=datetime.utcnow(),
+                last_updated=datetime.now(UTC),
                 status="FRESH",
             )
         except GCPMonitoringProviderError:

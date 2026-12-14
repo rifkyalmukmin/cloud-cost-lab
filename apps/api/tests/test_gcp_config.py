@@ -30,7 +30,11 @@ def test_demo_mode_starts_with_empty_billing_variables() -> None:
 
 
 def test_startup_names_only_the_empty_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live mode runs validate_runtime_security() before the GCP check, so give it
+    # valid non-demo credentials to isolate the billing-variable assertion.
     monkeypatch.setattr(settings, "demo_mode", False)
+    monkeypatch.setattr(settings, "api_token", "live-test-token-0123456789")
+    monkeypatch.setattr(settings, "api_principal", "ops-approver@example.com")
     monkeypatch.setattr(settings, "gcp_billing_project", "billing-project")
     monkeypatch.setattr(settings, "gcp_billing_dataset", " ")
     monkeypatch.setattr(settings, "gcp_billing_table", None)

@@ -51,13 +51,18 @@ async def lifespan(app: FastAPI):
         environment=settings.app_env,
         demo_mode=settings.demo_mode,
     )
+    engine = None
     if settings.persist_lifecycle:
         from app.persistence import bind_lifecycle
         from app.services.savings_service import savings_service
 
-        bind_lifecycle(savings_service, settings.database_url)
+        engine = bind_lifecycle(savings_service, settings.database_url)
         logger.info("lifecycle_persisted")
-    yield
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
 
 
 _strict_mode = requires_strict_auth()

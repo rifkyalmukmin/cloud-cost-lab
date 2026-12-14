@@ -15,11 +15,20 @@ from app.observability.metrics import metrics
 class MetricsMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         start_time = time.perf_counter()
-
-        response = await call_next(request)
+        method = request.method
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration = time.perf_counter() - start_time
+            path = _route_template(request)
+            metrics.increment(
+                "http_requests_total",
+                labels={"method": method, "path": path, "status": "500"},
+            )
+            metrics.observe("http_request_duration_seconds", duration, labels={"path": path})
+            raise
 
         duration = time.perf_counter() - start_time
-        method = request.method
         path = _route_template(request)
         status = response.status_code
 

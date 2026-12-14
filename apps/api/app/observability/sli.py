@@ -46,7 +46,7 @@ def calculate_slis() -> dict:
     for key, value in all_metrics["counters"].items():
         if key.startswith("http_requests_total"):
             total_requests += value
-            if "status=2" in key or "status=3" in key:
+            if "status=5" not in key:
                 successful_requests += value
 
     api_availability = (successful_requests / total_requests * 100) if total_requests > 0 else 100.0

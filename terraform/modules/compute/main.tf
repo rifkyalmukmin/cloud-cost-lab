@@ -22,11 +22,14 @@ resource "google_compute_instance" "api" {
     }
   }
 
+  allow_stopping_for_update = true
+
   service_account {
     email = var.service_account_email
-    # The attached service account is the authorization boundary.
-    # This token can write logs and read Monitoring, not every GCP API.
+    # The attached service account IAM bindings are the authorization boundary.
+    # Include BigQuery scope alongside logging/monitoring so live billing queries succeed.
     scopes = [
+      "https://www.googleapis.com/auth/bigquery",
       "https://www.googleapis.com/auth/logging.write",
       "https://www.googleapis.com/auth/monitoring.read",
     ]

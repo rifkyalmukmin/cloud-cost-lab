@@ -74,7 +74,7 @@ def evaluate_alerts() -> list[dict]:
     for key, value in all_metrics["counters"].items():
         if key.startswith("http_requests_total"):
             total_requests += value
-            if "status=5" in key or "status=4" in key:
+            if "status=5" in key:
                 error_requests += value
 
     if total_requests > 100:

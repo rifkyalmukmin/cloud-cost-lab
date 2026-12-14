@@ -196,3 +196,35 @@ class TestObservabilityAPI:
         keys = [key for key in global_metrics.get_all()["counters"] if key.startswith("http_requests_total")]
         assert any("path=/api/resources/{resource_id}" in key for key in keys)
         assert all("vm-idle-01" not in key for key in keys)
+
+    def test_5xx_triggers_error_rate_alert_while_4xx_does_not(self):
+        global_metrics.reset()
+        global_metrics.increment("http_requests_total", 90, labels={"method": "GET", "path": "/api/cost", "status": "200"})
+        global_metrics.increment("http_requests_total", 20, labels={"method": "GET", "path": "/api/cost", "status": "404"})
+        assert not any(a["name"] == "APIHighErrorRate" for a in evaluate_alerts())
+        assert calculate_slis()["api_availability"]["current"] == 100.0
+
+        global_metrics.increment("http_requests_total", 10, labels={"method": "GET", "path": "/api/cost", "status": "500"})
+        assert any(a["name"] == "APIHighErrorRate" for a in evaluate_alerts())
+        assert calculate_slis()["api_availability"]["status"] == "BREACHED"
+
+    def test_unhandled_exception_records_500_in_middleware(self):
+        from app.observability.middleware import MetricsMiddleware
+        from fastapi import FastAPI
+
+        boom_app = FastAPI()
+        boom_app.add_middleware(MetricsMiddleware)
+
+        @boom_app.get("/boom")
+        def boom():
+            raise RuntimeError("boom")
+
+        global_metrics.reset()
+        boom_client = TestClient(boom_app, raise_server_exceptions=False)
+        res = boom_client.get("/boom")
+        assert res.status_code == 500
+        count_500 = global_metrics.get_counter(
+            "http_requests_total",
+            labels={"method": "GET", "path": "/boom", "status": "500"},
+        )
+        assert count_500 == 1

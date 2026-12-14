@@ -13,6 +13,7 @@ export function ResourceListContent() {
   const [envFilter, setEnvFilter] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadData() {
       try {
         setLoading(true);
@@ -22,21 +23,28 @@ export function ResourceListContent() {
           page_size: 20,
         };
         if (envFilter) params.environment = envFilter;
-        const data = await getResources(params);
+        const data = await getResources(params, controller.signal);
         setResources(data);
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
         setError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
     loadData();
+    return () => controller.abort();
   }, [page, envFilter]);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <select
+          aria-label="Filter by environment"
           value={envFilter}
           onChange={(e) => {
             setEnvFilter(e.target.value);

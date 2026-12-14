@@ -31,7 +31,8 @@ def upgrade_database(database_url: str) -> None:
     """Apply Alembic migrations to the given database."""
     config = Config(str(API_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(API_ROOT / "alembic"))
-    config.set_main_option("sqlalchemy.url", database_url)
+    # Escape "%" as "%%" so URL-encoded passwords do not break configparser interpolation.
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
     command.upgrade(config, "head")
 
 
@@ -298,12 +299,21 @@ def sync_cost_aggregates(engine, records: list[dict]) -> list[dict]:
         session.close()
 
 
-def bind_lifecycle(service, database_url: str) -> None:
+def bind_lifecycle(service, database_url: str):
     """Upgrade the schema, seed reference rows, and attach the persister."""
     upgrade_database(database_url)
-    engine = create_engine(database_url, pool_pre_ping=True)
     if database_url.startswith("sqlite"):
+        engine = create_engine(database_url, pool_pre_ping=True)
         _enable_sqlite_foreign_keys(engine)
+    else:
+        engine = create_engine(
+            database_url,
+            pool_pre_ping=True,
+            pool_size=10,
+            max_overflow=20,
+            pool_recycle=1800,
+            connect_args={"options": "-c statement_timeout=30000"},
+        )
     seed_reference_data(engine)
     persister = LifecyclePersister(engine)
     persister.load_or_store_seed(service)
@@ -315,3 +325,4 @@ def bind_lifecycle(service, database_url: str) -> None:
     if not stored:
         stored = sync_cost_aggregates(engine, cost_service.records)
     cost_service.use_stored_aggregates(stored)
+    return engine

@@ -97,9 +97,10 @@ export class ApiError extends Error {
   }
 }
 
-async function fetchApi<T>(path: string): Promise<T> {
+async function fetchApi<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
+    signal,
   });
 
   if (!res.ok) {
@@ -229,14 +230,17 @@ export interface ResourceDetail {
   cost_history: CostHistoryRecord[];
 }
 
-export async function getResources(params?: {
-  page?: number;
-  page_size?: number;
-  environment?: string;
-  project?: string;
-  service?: string;
-  owner?: string;
-}): Promise<ResourceListResponse> {
+export async function getResources(
+  params?: {
+    page?: number;
+    page_size?: number;
+    environment?: string;
+    project?: string;
+    service?: string;
+    owner?: string;
+  },
+  signal?: AbortSignal,
+): Promise<ResourceListResponse> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
   if (params?.page_size) searchParams.set("page_size", String(params.page_size));
@@ -245,7 +249,7 @@ export async function getResources(params?: {
   if (params?.service) searchParams.set("service", params.service);
   if (params?.owner) searchParams.set("owner", params.owner);
   const qs = searchParams.toString();
-  return fetchApi<ResourceListResponse>(`/api/resources${qs ? `?${qs}` : ""}`);
+  return fetchApi<ResourceListResponse>(`/api/resources${qs ? `?${qs}` : ""}`, signal);
 }
 
 export async function getResource(resourceId: string): Promise<ResourceDetail> {
