@@ -12,8 +12,10 @@
 | --- | --- | --- |
 | Secrets | No credentials in code; configuration via environment variables; `.env`, key files, `*.tfvars`, `backend.hcl` and state files are git-ignored; `.env.example` is placeholder-only | `.gitignore`, `.env.example` |
 | Secret scanning | Gitleaks on pull requests, pushes to `main` and weekly | `.github/workflows/security.yml` |
-| Write access | Every state-changing endpoint requires an `X-API-Key` header matched against `API_KEYS` (`name:key`, keys ≥ 16 chars, constant-time comparison); empty `API_KEYS` rejects all writes (fail closed); the key's name is the audit-log actor. Read endpoints are open (demo data only) | `apps/api/src/costlab/api/auth.py` |
-| Browser access | CORS allow-list from `CORS_ORIGINS`; only `GET`/`POST`; no cookies/credentials | `apps/api/src/costlab/main.py` |
+| Write access | Lifecycle `POST /api/savings/...` requires `Authorization: Bearer` matching `API_TOKEN` (`secrets.compare_digest`); actor is `API_PRINCIPAL`. Missing/invalid token → `401` with `WWW-Authenticate: Bearer` | `apps/api/app/auth.py`, `apps/api/app/routers/savings.py` |
+| Read access | Open in local demo (`DEMO_MODE=true`, `APP_ENV` development/dev/local/test). Otherwise all `/api/*` reads require the same bearer token | `apps/api/app/auth.py`, `apps/api/app/main.py` |
+| Browser access | Next.js BFF rejects cross-site approval `POST`s (`Sec-Fetch-Site`, `Origin`, JSON `Content-Type`); dashboard does not expose `API_TOKEN` | `apps/web/app/api/savings/[id]/[action]/route.ts`, `apps/web/lib/same-origin.ts` |
+| API CORS | `localhost:3000` (+ `127.0.0.1:3000` in code) for direct API calls during local dev | `apps/api/app/main.py` |
 | AI | Read-only advisor; it cannot approve, implement or delete anything | ADR-005, `docs/ai-advisor.md` |
 | Human approval | Recommendation lifecycle `OPEN → APPROVED → IMPLEMENTED → VERIFIED` with an audit log; nothing is auto-applied | `docs/governance.md`, `docs/savings.md` |
 | Container | Multi-stage build, pinned base image, non-root user (uid 10001), no secrets in the image, `.dockerignore` keeps `.env`/state/keys out of the build context | `apps/api/Dockerfile`, `.dockerignore` |
@@ -22,9 +24,9 @@
 | GCP identity | ADC locally, Workload Identity Federation preferred for deployment; no key files; platform identity is read-only | `docs/gcp-setup.md` |
 
 Not implemented / not claimed: Secret Manager integration in code (secrets come
-from the environment), an authenticated read API, per-user authorization beyond
-the named API keys. API rate limiting is being added separately; check
-`apps/api/README.md` for its final status.
+from the environment), per-user roles beyond a single shared bearer principal,
+or API rate limiting. The archived `archive/costlab-api-src/` tree described an
+older `X-API-Key` model and is not the runtime API.
 
 ## 2. Trivy and `ignore-unfixed: true`
 

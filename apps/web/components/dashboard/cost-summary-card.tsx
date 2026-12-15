@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -7,6 +8,7 @@ interface CostSummaryCardProps {
   title: string;
   value: string;
   subtitle?: string;
+  footer?: ReactNode;
   trend?: {
     value: number;
     label: string;
@@ -19,6 +21,7 @@ export function CostSummaryCard({
   title,
   value,
   subtitle,
+  footer,
   trend,
   loading,
   error,
@@ -60,7 +63,7 @@ export function CostSummaryCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+        <div className="text-2xl font-bold">{value}</div>
         {trend && (
           <p
             className={`text-xs mt-1 ${
@@ -78,6 +81,7 @@ export function CostSummaryCard({
         {subtitle && (
           <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
         )}
+        {footer ? <div className="mt-2">{footer}</div> : null}
       </CardContent>
     </Card>
   );

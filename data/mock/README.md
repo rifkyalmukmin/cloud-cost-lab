@@ -2,7 +2,10 @@
 
 Synthetic billing, resource, and utilization data for demo mode (`DEMO_MODE=true`).
 
-**Status: Phase 1 IMPLEMENTED.** These JSON files are consumed by `MockBillingProvider` / `MockUsageProvider` in `apps/api` and are loaded into PostgreSQL by `python -m costlab.seed` (or automatically at container start).
+**Status: implemented.** The active API loads deterministic mock billing via
+`app/providers/mock_provider.py` and `app/services/mock_data.py` when
+`DEMO_MODE=true`. Optional Postgres persistence seeds reference rows through
+`app/persistence.py` when `PERSIST_LIFECYCLE=true`.
 
 ## Files
 

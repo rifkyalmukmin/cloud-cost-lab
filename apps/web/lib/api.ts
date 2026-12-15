@@ -110,24 +110,60 @@ async function fetchApi<T>(path: string, signal?: AbortSignal): Promise<T> {
   return res.json();
 }
 
-export async function getCostSummary(): Promise<CostSummary> {
-  return fetchApi<CostSummary>("/api/cost");
+export interface CostQueryParams {
+  start_date?: string;
+  end_date?: string;
+  reference_date?: string;
 }
 
-export async function getCostTrend(): Promise<CostTrendResponse> {
-  return fetchApi<CostTrendResponse>("/api/cost/trend");
+function costQueryString(params?: CostQueryParams): string {
+  if (!params) {
+    return "";
+  }
+  const searchParams = new URLSearchParams();
+  if (params.start_date) {
+    searchParams.set("start_date", params.start_date);
+  }
+  if (params.end_date) {
+    searchParams.set("end_date", params.end_date);
+  }
+  if (params.reference_date) {
+    searchParams.set("reference_date", params.reference_date);
+  }
+  const qs = searchParams.toString();
+  return qs ? `?${qs}` : "";
 }
 
-export async function getCostByService(): Promise<CostBreakdownResponse> {
-  return fetchApi<CostBreakdownResponse>("/api/cost/by-service");
+export async function getCostSummary(
+  params?: Pick<CostQueryParams, "reference_date">,
+): Promise<CostSummary> {
+  return fetchApi<CostSummary>(`/api/cost${costQueryString(params)}`);
 }
 
-export async function getCostByProject(): Promise<CostBreakdownResponse> {
-  return fetchApi<CostBreakdownResponse>("/api/cost/by-project");
+export async function getCostTrend(
+  params?: Pick<CostQueryParams, "start_date" | "end_date">,
+): Promise<CostTrendResponse> {
+  return fetchApi<CostTrendResponse>(`/api/cost/trend${costQueryString(params)}`);
 }
 
-export async function getCostByEnvironment(): Promise<CostBreakdownResponse> {
-  return fetchApi<CostBreakdownResponse>("/api/cost/by-environment");
+export async function getCostByService(
+  params?: Pick<CostQueryParams, "start_date" | "end_date">,
+): Promise<CostBreakdownResponse> {
+  return fetchApi<CostBreakdownResponse>(`/api/cost/by-service${costQueryString(params)}`);
+}
+
+export async function getCostByProject(
+  params?: Pick<CostQueryParams, "start_date" | "end_date">,
+): Promise<CostBreakdownResponse> {
+  return fetchApi<CostBreakdownResponse>(`/api/cost/by-project${costQueryString(params)}`);
+}
+
+export async function getCostByEnvironment(
+  params?: Pick<CostQueryParams, "start_date" | "end_date">,
+): Promise<CostBreakdownResponse> {
+  return fetchApi<CostBreakdownResponse>(
+    `/api/cost/by-environment${costQueryString(params)}`,
+  );
 }
 
 export interface FinOpsDimension {

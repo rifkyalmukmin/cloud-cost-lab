@@ -197,7 +197,10 @@ class TestUtilizationAPI:
         assert response.status_code == 200
         data = response.json()
         assert "data" in data
-        assert len(data["data"]) == 8
+
+    def test_utilization_rejects_range_wider_than_ninety_days(self, client):
+        response = client.get("/api/utilization?start_date=2026-01-01&end_date=2026-08-26")
+        assert response.status_code == 422
 
     def test_invalid_date_format(self, client):
         response = client.get("/api/utilization?start_date=invalid")

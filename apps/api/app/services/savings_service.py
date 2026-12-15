@@ -10,6 +10,7 @@ Distinguishes:
 Does NOT call simulated savings "realized".
 """
 
+from threading import Lock
 from typing import Optional
 
 from app.clock import as_of_now
@@ -28,7 +29,6 @@ _LIFECYCLE_FIELDS = (
     "cost_before",
     "cost_after",
     "realized_savings",
-    "verified_by",
 )
 
 
@@ -37,6 +37,7 @@ class SavingsService:
         self._recommendations_state: dict[str, dict] = {}
         self._audit_log: list[dict] = []
         self._persister = None
+        self._lock = Lock()
         self._seed_demo_data()
 
     def _seed_demo_data(self):
@@ -49,7 +50,6 @@ class SavingsService:
         # First recommendation: VERIFIED (realized savings)
         if len(recs) > 1:
             rec = recs[0]
-            observed_after = _observed_cost_after(rec["current_cost"], rec["potential_cost"])
             self._recommendations_state[rec["id"]] = {
                 **rec,
                 "status": "VERIFIED",
@@ -58,23 +58,13 @@ class SavingsService:
                 "implemented_at": "2026-08-12T09:30:00Z",
                 "implemented_by": "rifky",
                 "verified_at": "2026-08-20T10:00:00Z",
-                "verified_by": "rifky",
                 "cost_before": rec["current_cost"],
-                "cost_after": observed_after,
-                "realized_savings": round(rec["current_cost"] - observed_after, 2),
+                "cost_after": rec["potential_cost"],
+                "realized_savings": round(rec["current_cost"] - rec["potential_cost"], 2),
             }
             self._audit_log.append({"timestamp": "2026-08-10T14:00:00Z", "action": "APPROVED", "recommendation_id": rec["id"], "actor": "rifky"})
             self._audit_log.append({"timestamp": "2026-08-12T09:30:00Z", "action": "IMPLEMENTED", "recommendation_id": rec["id"], "actor": "rifky"})
-            self._audit_log.append({
-                "timestamp": "2026-08-20T10:00:00Z",
-                "action": "VERIFIED",
-                "recommendation_id": rec["id"],
-                "actor": "rifky",
-                "reason": "Observed post-change cost, not the estimate",
-                "cost_before": rec["current_cost"],
-                "cost_after": observed_after,
-                "realized_savings": round(rec["current_cost"] - observed_after, 2),
-            })
+            self._audit_log.append({"timestamp": "2026-08-20T10:00:00Z", "action": "VERIFIED", "recommendation_id": rec["id"], "actor": "system"})
 
         # Second recommendation: IMPLEMENTED (awaiting verification)
         if len(recs) > 2:
@@ -155,85 +145,109 @@ class SavingsService:
 
     def approve(self, rec_id: str, actor: str) -> dict:
         """Approve a recommendation for implementation."""
-        actor = _require_principal_name(actor)
-        rec = self._get_or_create_state(rec_id)
-        if rec is None:
-            raise ValueError(f"Recommendation '{rec_id}' not found")
-        if rec["status"] != "OPEN":
-            raise ValueError(f"Cannot approve: current status is '{rec['status']}' (must be OPEN)")
+        with self._lock:
+            actor = _require_principal_name(actor)
+            rec = self._get_or_create_state(rec_id)
+            if rec is None:
+                raise ValueError(f"Recommendation '{rec_id}' not found")
+            if rec["status"] != "OPEN":
+                raise ValueError(f"Cannot approve: current status is '{rec['status']}' (must be OPEN)")
 
-        now = as_of_now().isoformat() + "Z"
-        rec["status"] = "APPROVED"
-        rec["approved_at"] = now
-        rec["approved_by"] = actor
-        self._recommendations_state[rec_id] = rec
-        self._audit_log.append({"timestamp": now, "action": "APPROVED", "recommendation_id": rec_id, "actor": actor})
-        self._persist()
-        return rec
+            now = as_of_now().isoformat() + "Z"
+            rec["status"] = "APPROVED"
+            rec["approved_at"] = now
+            rec["approved_by"] = actor
+            self._recommendations_state[rec_id] = rec
+            self._audit_log.append(
+                {"timestamp": now, "action": "APPROVED", "recommendation_id": rec_id, "actor": actor}
+            )
+            self._persist()
+            return rec
 
     def reject(self, rec_id: str, actor: str, reason: str) -> dict:
         """Reject a recommendation."""
-        actor = _require_principal_name(actor)
-        reason = _require_reason(reason)
-        rec = self._get_or_create_state(rec_id)
-        if rec is None:
-            raise ValueError(f"Recommendation '{rec_id}' not found")
-        if rec["status"] in ["VERIFIED", "REJECTED"]:
-            raise ValueError(f"Cannot reject: current status is '{rec['status']}'")
+        with self._lock:
+            actor = _require_principal_name(actor)
+            reason = _require_reason(reason)
+            rec = self._get_or_create_state(rec_id)
+            if rec is None:
+                raise ValueError(f"Recommendation '{rec_id}' not found")
+            if rec["status"] in ["VERIFIED", "REJECTED"]:
+                raise ValueError(f"Cannot reject: current status is '{rec['status']}'")
 
-        now = as_of_now().isoformat() + "Z"
-        rec["status"] = "REJECTED"
-        rec["rejected_at"] = now
-        rec["rejected_by"] = actor
-        rec["rejection_reason"] = reason
-        self._recommendations_state[rec_id] = rec
-        self._audit_log.append({"timestamp": now, "action": "REJECTED", "recommendation_id": rec_id, "actor": actor, "reason": reason})
-        self._persist()
-        return rec
+            now = as_of_now().isoformat() + "Z"
+            rec["status"] = "REJECTED"
+            rec["rejected_at"] = now
+            rec["rejected_by"] = actor
+            rec["rejection_reason"] = reason
+            self._recommendations_state[rec_id] = rec
+            self._audit_log.append(
+                {
+                    "timestamp": now,
+                    "action": "REJECTED",
+                    "recommendation_id": rec_id,
+                    "actor": actor,
+                    "reason": reason,
+                }
+            )
+            self._persist()
+            return rec
 
     def implement(self, rec_id: str, actor: str) -> dict:
         """Mark a recommendation as implemented."""
-        actor = _require_principal_name(actor)
-        rec = self._get_or_create_state(rec_id)
-        if rec is None:
-            raise ValueError(f"Recommendation '{rec_id}' not found")
-        if rec["status"] != "APPROVED":
-            raise ValueError(f"Cannot implement: current status is '{rec['status']}' (must be APPROVED)")
+        with self._lock:
+            actor = _require_principal_name(actor)
+            rec = self._get_or_create_state(rec_id)
+            if rec is None:
+                raise ValueError(f"Recommendation '{rec_id}' not found")
+            if rec["status"] != "APPROVED":
+                raise ValueError(f"Cannot implement: current status is '{rec['status']}' (must be APPROVED)")
 
-        now = as_of_now().isoformat() + "Z"
-        rec["status"] = "IMPLEMENTED"
-        rec["implemented_at"] = now
-        rec["implemented_by"] = actor
-        rec["cost_before"] = rec["current_cost"]
-        self._recommendations_state[rec_id] = rec
-        self._audit_log.append({"timestamp": now, "action": "IMPLEMENTED", "recommendation_id": rec_id, "actor": actor})
-        self._persist()
-        return rec
+            now = as_of_now().isoformat() + "Z"
+            rec["status"] = "IMPLEMENTED"
+            rec["implemented_at"] = now
+            rec["implemented_by"] = actor
+            rec["cost_before"] = rec["current_cost"]
+            self._recommendations_state[rec_id] = rec
+            self._audit_log.append(
+                {"timestamp": now, "action": "IMPLEMENTED", "recommendation_id": rec_id, "actor": actor}
+            )
+            self._persist()
+            return rec
 
-    def verify(self, rec_id: str, cost_after: float, actor: str) -> dict:
+    def verify(self, rec_id: str, cost_after: float) -> dict:
         """Verify savings with actual post-change cost data."""
-        actor = _require_principal_name(actor)
-        if cost_after < 0 or cost_after != cost_after or cost_after == float("inf"):
-            raise ValueError("cost_after must be >= 0")
-        rec = self._get_or_create_state(rec_id)
-        if rec is None:
-            raise ValueError(f"Recommendation '{rec_id}' not found")
-        if rec["status"] != "IMPLEMENTED":
-            raise ValueError(f"Cannot verify: current status is '{rec['status']}' (must be IMPLEMENTED)")
+        with self._lock:
+            if cost_after < 0 or cost_after != cost_after or cost_after == float("inf"):
+                raise ValueError("cost_after must be >= 0")
+            rec = self._get_or_create_state(rec_id)
+            if rec is None:
+                raise ValueError(f"Recommendation '{rec_id}' not found")
+            if rec["status"] != "IMPLEMENTED":
+                raise ValueError(f"Cannot verify: current status is '{rec['status']}' (must be IMPLEMENTED)")
 
-        now = as_of_now().isoformat() + "Z"
-        cost_before = rec.get("cost_before", rec["current_cost"])
-        realized = round(cost_before - cost_after, 2)
+            now = as_of_now().isoformat() + "Z"
+            cost_before = rec.get("cost_before", rec["current_cost"])
+            realized = round(cost_before - cost_after, 2)
 
-        rec["status"] = "VERIFIED"
-        rec["verified_at"] = now
-        rec["verified_by"] = actor
-        rec["cost_after"] = cost_after
-        rec["realized_savings"] = realized
-        self._recommendations_state[rec_id] = rec
-        self._audit_log.append({"timestamp": now, "action": "VERIFIED", "recommendation_id": rec_id, "actor": actor, "cost_before": cost_before, "cost_after": cost_after, "realized_savings": realized})
-        self._persist()
-        return rec
+            rec["status"] = "VERIFIED"
+            rec["verified_at"] = now
+            rec["cost_after"] = cost_after
+            rec["realized_savings"] = realized
+            self._recommendations_state[rec_id] = rec
+            self._audit_log.append(
+                {
+                    "timestamp": now,
+                    "action": "VERIFIED",
+                    "recommendation_id": rec_id,
+                    "actor": "system",
+                    "cost_before": cost_before,
+                    "cost_after": cost_after,
+                    "realized_savings": realized,
+                }
+            )
+            self._persist()
+            return rec
 
     def get_savings_summary(self) -> dict:
         """Get savings summary across all tracked recommendations."""
@@ -276,50 +290,8 @@ class SavingsService:
         }
 
     def get_audit_log(self) -> list[dict]:
-        """Return every lifecycle event, newest timestamp first.
-
-        Events written at the same timestamp keep the later write first.
-        """
-        indexed = list(enumerate(self._audit_log))
-        indexed.sort(key=lambda pair: (pair[1].get("timestamp", ""), pair[0]), reverse=True)
-        return [self._public_audit_entry(entry) for _, entry in indexed]
-
-    def get_audit_page(self, page: int = 1, page_size: int = 20) -> dict:
-        """Return one page of the audit log.
-
-        ``total`` is the full event count. A page past the end is empty.
-        """
-        if page < 1:
-            raise ValueError("page must be at least 1")
-        if page_size < 1 or page_size > 100:
-            raise ValueError("page_size must be from 1 to 100")
-        entries = self.get_audit_log()
-        total = len(entries)
-        total_pages = (total + page_size - 1) // page_size if total else 0
-        start = (page - 1) * page_size
-        return {
-            "audit_log": entries[start : start + page_size],
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "total_pages": total_pages,
-        }
-
-    def _public_audit_entry(self, entry: dict) -> dict:
-        public = dict(entry)
-        recommendation_id = entry.get("recommendation_id")
-        if not isinstance(recommendation_id, str):
-            return public
-        state = self._recommendations_state.get(recommendation_id)
-        if not state:
-            return public
-        title = state.get("title")
-        resource_name = state.get("resource_name")
-        if title:
-            public["recommendation_title"] = title
-        if resource_name:
-            public["resource_name"] = resource_name
-        return public
+        """Get the full audit log of lifecycle transitions."""
+        return list(reversed(self._audit_log))
 
     def _get_or_create_state(self, rec_id: str) -> Optional[dict]:
         """Get existing state or initialize from recommendation engine."""
@@ -330,14 +302,6 @@ class SavingsService:
             return None
         self._recommendations_state[rec_id] = rec
         return rec
-
-
-def _observed_cost_after(current_cost: float, potential_cost: float) -> float:
-    """Demo observation that must not be a copy of the estimate."""
-    observed = round(float(current_cost) * 0.55, 2)
-    if observed == round(float(potential_cost), 2):
-        observed = round(observed + 1.25, 2)
-    return observed
 
 
 def _require_principal_name(actor: str) -> str:

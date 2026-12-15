@@ -1,18 +1,15 @@
-import { Suspense } from "react";
-import { ExplorerContent } from "@/components/cost/explorer-content";
-import { PageFrame } from "@/components/layout/page-frame";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CostExplorerContent } from "@/components/cost/cost-explorer-content";
 
 export default function CostPage() {
   return (
-    <PageFrame
-      kicker="Explorer"
-      title="Cost explorer"
-      description="Choose a date range and filter by service, project, or environment. Totals are compared with the previous window of the same length."
-    >
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-        <ExplorerContent />
-      </Suspense>
-    </PageFrame>
+    <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Cost Explorer</h1>
+        <p className="text-sm text-muted-foreground">
+          Analyze cloud costs by service, project, and environment
+        </p>
+      </div>
+      <CostExplorerContent />
+    </main>
   );
 }
