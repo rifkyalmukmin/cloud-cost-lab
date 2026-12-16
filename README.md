@@ -78,27 +78,6 @@ Cloud Cost Lab aggregates cloud cost and resource utilization data, detects wast
 | Observability | SLI/SLO + metrics + structured logs | Operational reliability |
 | AI | Rule-based + pluggable LLM | Read-only cost analysis assistant |
 
-## Repository layout
-
-What runs in demo, Docker, and CI:
-
-| Path | Role |
-|------|------|
-| `apps/api/app/` | **Canonical** FastAPI application (`uvicorn app.main:app`) |
-| `apps/api/alembic/` | **Canonical** database migrations (`20261125_*`) |
-| `apps/api/tests/` | **Canonical** pytest suite (338 tests) |
-| `apps/web/app/` | **Canonical** Next.js dashboard |
-
-Reference only (do not run for the live stack):
-
-| Path | Role |
-|------|------|
-| `apps/api/src/costlab/` | Earlier API design merged for history |
-| `apps/api/alembic-costlab/`, `apps/api/costlab-tests/` | Migrations and tests for `costlab` |
-| `archive/origin-main/web/` | Earlier dashboard (React Query, Vitest, old routes) |
-
-See [`apps/api/README.md`](apps/api/README.md) and [`apps/web/README.md`](apps/web/README.md).
-
 ## Key Capabilities
 
 ### Cost Visibility
@@ -143,96 +122,48 @@ See [`apps/api/README.md`](apps/api/README.md) and [`apps/web/README.md`](apps/w
 
 ## Demo
 
-Screenshots below are from the local demo. The snapshot date is 26 Aug 2026, and the API status in the header reads healthy.
-
-### Overview
-
-![Overview showing current month spend of $534.06, a 7.8% increase, a $636.77 projection, and the daily cost trend](docs/screenshots/01-overview.png)
-
-### Cost explorer
-
-![Cost explorer for 1–26 Aug 2026, compared with the previous 26 days, with service, project, and environment filters](docs/screenshots/02-cost-explorer.png)
-
-### Resources
-
-![Resource inventory with monthly cost, CPU, memory, and potential savings](docs/screenshots/03-resources.png)
-
-### Utilization
-
-![Utilization summary and the cost versus CPU chart](docs/screenshots/04-utilization.png)
-
-### Recommendations
-
-![Recommendations led by an idle development VM with $21.60 per month estimated savings](docs/screenshots/05-recommendations.png)
-
-### Savings
-
-![Savings cards with $10.80 realized, and the first page of the audit log showing the verified before and after cost](docs/screenshots/06-savings.png)
-
-### Forecast
-
-![30-day forecast with an expected value and a lower and upper bound](docs/screenshots/07-forecast.png)
-
-### Budget
-
-![Budget page with a $500 limit, a utilization bar, current spend of $534.06, and an exceeded status](docs/screenshots/08-budget.png)
-
 ### Quick Start (Demo Mode — no GCP needed)
 
-**Option A — local processes**
-
 ```bash
-# API (from repo root or apps/api)
+# Backend
 cd apps/api
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-export API_TOKEN=dev-demo-token API_PRINCIPAL=demo-approver   # or load from ../../.env
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000
 
-# Dashboard (separate terminal)
+# Frontend
 cd apps/web
-cp .env.example .env.local    # required: API_TOKEN must match the API
-npm ci && npm run dev
+cp .env.example .env.local
+npm install && npm run dev
 ```
 
-**Option B — Docker Compose (API + web + Postgres)**
+Approval actions need the same `API_TOKEN` and `API_PRINCIPAL` on the API process and in `apps/web/.env.local`. The browser never sends the token; the Next.js server adds it.
+
+- Dashboard: http://localhost:3000
+- API: http://localhost:8000
+- API Docs: http://localhost:8000/docs
+
+### With Docker
+
+`docker compose up -d` starts the API, the dashboard, and PostgreSQL. Lifecycle changes are stored in Postgres. Approval calls use the local demo token `dev-demo-token` (override `API_TOKEN` and `API_PRINCIPAL` before any shared deployment).
 
 ```bash
-cp .env.example .env          # optional; compose defaults API_TOKEN for local demo
 docker compose up -d
 ```
 
-Both options use the same approval contract:
-
-| Service | Variables | Notes |
-|---------|-----------|--------|
-| API | `API_TOKEN`, `API_PRINCIPAL` | Required for `POST /api/savings/*` and `PUT /api/budget` |
-| Web | `API_TOKEN`, `API_PRINCIPAL` in `apps/web/.env.local` (npm) or compose `environment` (Docker) | Next.js server adds `Authorization: Bearer` on approval actions and budget saves; the browser never sees the token |
-
-Default demo values: `API_TOKEN=dev-demo-token`, `API_PRINCIPAL=demo-approver`. Change both sides before any shared deployment.
-
-**CORS:** the API allows `http://localhost:3000` and `http://127.0.0.1:3000`. Prefer opening the dashboard at **http://localhost:3000**.
-
-**API URL (npm dev):** leave `NEXT_PUBLIC_API_URL` empty in `apps/web/.env.local` so the browser calls `/api/*` on the Next origin (rewrites to `API_BASE_URL`). See `apps/web/.env.example`.
-
 - Dashboard: http://localhost:3000
 - Approvals: http://localhost:3000/approvals
-- Advisor: http://localhost:3000/ai
 - API: http://localhost:8000
-- API docs: http://localhost:8000/docs
-
-With Compose, the web image sets `NEXT_PUBLIC_API_URL=http://localhost:8000` so the browser reaches the published API port on the host.
 
 ### Demo Flow (5 minutes)
 
 1. **Overview** (`/`) — Monthly cost, MoM change, projected cost, potential savings
-2. **Cost Explorer** (`/cost`) — Date range, service/project/environment filters, daily table, and comparison with the previous window of the same length
+2. **Cost Explorer** (`/cost`) — Daily trend chart, service/project/environment breakdown
 3. **Resources** (`/resources`) — 8 resources with utilization bars, click for detail
 4. **Recommendations** (`/recommendations`) — Prioritized optimization cards with evidence
 5. **Utilization** (`/utilization`) — Cost vs CPU scatter plot, pattern analysis
-6. **Approvals** (`/approvals`) — Human gate before implement / verify
-7. **AI Advisor** (`/ai`) — e.g. "What caused the cost spike?"
-8. **Savings** (`/savings`) — Potential vs realized, audit log
+6. **AI Advisor** (`POST /api/ai/ask`) — "Where can I save money?"
+7. **Savings** (`GET /api/savings`) — Potential vs realized, audit log
 
 ## FinOps Workflow
 
@@ -271,7 +202,7 @@ Incidents documented: billing stale, BigQuery failure, API outage, recommendatio
 
 ## Testing
 
-- **338 backend tests** (unit + integration), coverage gate 80%
+- **329 backend tests** (unit + integration), coverage gate 80%
 - Coverage: cost aggregation, utilization statistics, recommendation boundaries, lifecycle enforcement, AI safety, SLI/SLO
 - Frontend: TypeScript strict mode + ESLint + build validation
 
@@ -295,6 +226,7 @@ This project practices what it preaches:
 ## Future Roadmap
 
 - Multi-cloud support (AWS, Azure providers)
+- FinOps score (visibility, allocation, optimization, governance dimensions)
 - Cost reports generation (daily/weekly/monthly)
 - Kubernetes (GKE) cost optimization
 - Cloud Run optimization

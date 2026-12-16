@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from app.auth import require_principal
@@ -39,12 +39,10 @@ def get_savings_summary():
 
 
 @router.get("/audit-log")
-def get_audit_log(
-    page: int = Query(1, ge=1, description="Page number, starting at 1"),
-    page_size: int = Query(20, ge=1, le=100, description="Events per page"),
-):
-    """Get one page of recommendation lifecycle events, newest first."""
-    return savings_service.get_audit_page(page, page_size)
+def get_audit_log():
+    """Get audit log of all recommendation lifecycle transitions."""
+    log = savings_service.get_audit_log()
+    return {"audit_log": log, "total": len(log)}
 
 
 @router.get("/{recommendation_id}")
@@ -97,10 +95,10 @@ def implement_recommendation(
 def verify_recommendation(
     recommendation_id: str,
     body: VerifyRequest,
-    principal: str = Depends(require_principal),
+    _principal: str = Depends(require_principal),
 ):
     """Verify savings with actual post-change cost data."""
     try:
-        return savings_service.verify(recommendation_id, body.cost_after, principal)
+        return savings_service.verify(recommendation_id, body.cost_after)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

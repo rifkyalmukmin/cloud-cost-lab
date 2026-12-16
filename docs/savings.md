@@ -93,18 +93,20 @@ Get savings summary across all stages.
 }
 ```
 
-Mutations require `Authorization: Bearer <API_TOKEN>`. The actor is `API_PRINCIPAL`. The body cannot set it.
-
 ### POST /api/savings/{id}/approve
-No body.
+```json
+{"actor": "rifky"}
+```
 
 ### POST /api/savings/{id}/reject
 ```json
-{"reason": "Resource needed for load test"}
+{"actor": "rifky", "reason": "Resource needed for load test"}
 ```
 
 ### POST /api/savings/{id}/implement
-No body.
+```json
+{"actor": "rifky"}
+```
 
 ### POST /api/savings/{id}/verify
 ```json
@@ -113,14 +115,7 @@ No body.
 
 ### GET /api/savings/audit-log
 
-One page of lifecycle events, newest first. The response is bounded.
-
-| Query | Default | Limit |
-|-------|---------|--------|
-| `page` | 1 | at least 1 |
-| `page_size` | 20 | 1–100 |
-
-`total` is the full event count, not the number of rows on this page. A page past the end returns an empty `audit_log`.
+Full audit trail of all lifecycle transitions.
 
 **Response:**
 ```json
@@ -128,20 +123,20 @@ One page of lifecycle events, newest first. The response is bounded.
   "audit_log": [
     {
       "timestamp": "2026-08-26T12:00:00Z",
+      "action": "APPROVED",
+      "recommendation_id": "abc123",
+      "actor": "rifky"
+    },
+    {
+      "timestamp": "2026-08-26T12:00:00Z",
       "action": "VERIFIED",
       "recommendation_id": "abc123",
-      "recommendation_title": "Stop the idle development VM",
-      "resource_name": "vm-report-dev-1",
-      "actor": "rifky",
+      "actor": "system",
       "cost_before": 24.0,
       "cost_after": 2.4,
       "realized_savings": 21.6
     }
-  ],
-  "total": 7,
-  "page": 1,
-  "page_size": 20,
-  "total_pages": 1
+  ]
 }
 ```
 

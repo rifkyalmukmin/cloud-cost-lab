@@ -1,14 +1,15 @@
 import { ApprovalsContent } from "@/components/approvals/approvals-content";
-import { PageFrame } from "@/components/layout/page-frame";
 
 export default function ApprovalsPage() {
   return (
-    <PageFrame
-      kicker="Control"
-      title="Approvals"
-      description="A person approves a recommendation before it is marked implemented. The actor is the API principal."
-    >
+    <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Approvals</h1>
+        <p className="text-sm text-muted-foreground">
+          Human approval before a recommendation is implemented. The actor is the configured API principal.
+        </p>
+      </div>
       <ApprovalsContent />
-    </PageFrame>
+    </main>
   );
 }

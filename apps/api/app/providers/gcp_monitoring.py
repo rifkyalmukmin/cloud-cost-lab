@@ -48,7 +48,7 @@ class GCPMonitoringProvider(MonitoringDataProvider):
         except ImportError:
             raise GCPMonitoringProviderError(
                 "google-cloud-monitoring not installed. "
-                "Install with: pip install -r requirements-gcp.txt"
+                "Install with: pip install google-cloud-monitoring"
             )
         except Exception as e:
             raise GCPMonitoringProviderError(

@@ -41,21 +41,22 @@ class CostAdvisor:
         context = build_context(reference_date)
         question_lower = question.lower()
 
-        if any(kw in question_lower for kw in ["anomal", "spike", "unexpected"]):
-            return self._analyze_anomalies(context)
-        if any(kw in question_lower for kw in ["forecast", "predict", "next month"]):
-            return self._analyze_forecast(context)
-        if "budget" in question_lower:
-            return self._analyze_budget(context)
-        if any(kw in question_lower for kw in ["priority", "first", "most important", "highest"]):
-            return self._analyze_priority(context)
-        if any(kw in question_lower for kw in ["idle", "unused"]):
-            return self._analyze_idle_resources(context)
-        if any(kw in question_lower for kw in ["save", "reduc", "optimiz", "cut cost"]):
-            return self._analyze_savings_opportunities(context)
-        if any(kw in question_lower for kw in ["increase", "rose", "why did cost", "went up"]):
+        if any(kw in question_lower for kw in ["increase", "rose", "spike", "why did cost"]):
             return self._analyze_cost_increase(context)
-        return self._general_analysis(context)
+        elif any(kw in question_lower for kw in ["save", "reduce", "optimize", "cut cost"]):
+            return self._analyze_savings_opportunities(context)
+        elif any(kw in question_lower for kw in ["idle", "unused", "which resource"]):
+            return self._analyze_idle_resources(context)
+        elif any(kw in question_lower for kw in ["anomal", "unexpected", "spike"]):
+            return self._analyze_anomalies(context)
+        elif any(kw in question_lower for kw in ["forecast", "predict", "future", "next month"]):
+            return self._analyze_forecast(context)
+        elif any(kw in question_lower for kw in ["priority", "first", "most important", "highest"]):
+            return self._analyze_priority(context)
+        elif any(kw in question_lower for kw in ["budget", "spend", "limit"]):
+            return self._analyze_budget(context)
+        else:
+            return self._general_analysis(context)
 
     def _analyze_cost_increase(self, context: dict) -> dict:
         mom = context["cost"]["mom_change_percent"]
