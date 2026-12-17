@@ -163,7 +163,7 @@ docker compose up -d
 4. **Recommendations** (`/recommendations`) — Prioritized optimization cards with evidence
 5. **Utilization** (`/utilization`) — Cost vs CPU scatter plot, pattern analysis
 6. **AI Advisor** (`POST /api/ai/ask`) — "Where can I save money?"
-7. **Savings** (`GET /api/savings`) — Potential vs realized, audit log
+7. **Savings** (`/savings`) — Potential vs realized, with the verification audit log
 
 ## FinOps Workflow
 

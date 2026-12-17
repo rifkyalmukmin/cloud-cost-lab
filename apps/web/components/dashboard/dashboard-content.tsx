@@ -105,8 +105,8 @@ export function DashboardContent() {
           subtitle="Estimated"
           footer={
             summary && !loading && !error ? (
-              <Link href="/recommendations" className="text-xs text-primary hover:underline">
-                View recommendations
+              <Link href="/savings" className="text-xs text-primary hover:underline">
+                View savings
               </Link>
             ) : null
           }

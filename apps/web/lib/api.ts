@@ -376,6 +376,9 @@ export interface Recommendation {
   priority: number;
   status: "OPEN" | "APPROVED" | "REJECTED" | "IMPLEMENTED" | "VERIFIED";
   approval_required: boolean;
+  cost_before?: number | null;
+  cost_after?: number | null;
+  realized_savings?: number | null;
 }
 
 export interface RecommendationsResponse {
@@ -535,21 +538,14 @@ export interface AuditEntry {
 export interface AuditLogResponse {
   audit_log: AuditEntry[];
   total: number;
-  page: number;
-  page_size: number;
-  total_pages: number;
 }
 
 export async function getSavingsSummary(): Promise<SavingsSummary> {
   return fetchApi<SavingsSummary>("/api/savings");
 }
 
-export async function getAuditLog(page = 1, pageSize = 20): Promise<AuditLogResponse> {
-  const params = new URLSearchParams({
-    page: String(page),
-    page_size: String(pageSize),
-  });
-  return fetchApi<AuditLogResponse>(`/api/savings/audit-log?${params}`);
+export async function getAuditLog(): Promise<AuditLogResponse> {
+  return fetchApi<AuditLogResponse>("/api/savings/audit-log");
 }
 
 export interface AdvisorAnswer {

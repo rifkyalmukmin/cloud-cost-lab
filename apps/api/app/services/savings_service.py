@@ -64,7 +64,15 @@ class SavingsService:
             }
             self._audit_log.append({"timestamp": "2026-08-10T14:00:00Z", "action": "APPROVED", "recommendation_id": rec["id"], "actor": "rifky"})
             self._audit_log.append({"timestamp": "2026-08-12T09:30:00Z", "action": "IMPLEMENTED", "recommendation_id": rec["id"], "actor": "rifky"})
-            self._audit_log.append({"timestamp": "2026-08-20T10:00:00Z", "action": "VERIFIED", "recommendation_id": rec["id"], "actor": "system"})
+            self._audit_log.append({
+                "timestamp": "2026-08-20T10:00:00Z",
+                "action": "VERIFIED",
+                "recommendation_id": rec["id"],
+                "actor": "system",
+                "cost_before": rec["current_cost"],
+                "cost_after": rec["potential_cost"],
+                "realized_savings": round(rec["current_cost"] - rec["potential_cost"], 2),
+            })
 
         # Second recommendation: IMPLEMENTED (awaiting verification)
         if len(recs) > 2:

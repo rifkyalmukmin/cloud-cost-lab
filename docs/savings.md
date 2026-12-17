@@ -4,6 +4,8 @@
 
 Cloud Cost Lab distinguishes between **potential savings** (estimated) and **realized savings** (verified with actual data). A recommendation is NOT considered "realized savings" until actual post-change cost data confirms the reduction.
 
+The dashboard page is `/savings`. It reads `GET /api/savings`, the recommendation list, and `GET /api/savings/audit-log`. Approved and implemented amounts stay labeled as estimates. Only `VERIFIED` rows show a realized amount.
+
 ## Lifecycle
 
 ```
