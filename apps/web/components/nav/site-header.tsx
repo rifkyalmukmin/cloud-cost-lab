@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/savings", label: "Savings" },
   { href: "/budget", label: "Budget" },
   { href: "/forecast", label: "Forecast" },
+  { href: "/policies", label: "Policies" },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {

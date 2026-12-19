@@ -703,11 +703,14 @@ export async function getWeeklyReport(): Promise<WeeklyReport> {
   return fetchApi<WeeklyReport>("/api/reports/weekly");
 }
 
+export type PolicyStatus = "PASS" | "WARNING" | "VIOLATION";
+
 export interface PolicyCheck {
   policy: string;
-  status: string;
+  status: PolicyStatus;
   message: string;
   recommendation?: string | null;
+  estimated_monthly_savings?: number | null;
 }
 
 export interface PolicyResourceResult {
@@ -715,7 +718,17 @@ export interface PolicyResourceResult {
   resource_name: string;
   service: string;
   environment: string;
+  owner: string;
+  monthly_cost: number;
   policy_results: PolicyCheck[];
+}
+
+export interface PolicyDefinition {
+  name: string;
+  description: string;
+  passed: number;
+  warnings: number;
+  violations: number;
 }
 
 export interface PolicyEvaluation {
@@ -725,13 +738,17 @@ export interface PolicyEvaluation {
     violations: number;
     warnings: number;
     passed: number;
+    estimated_monthly_savings: number;
   };
-  policies: { name: string; description: string }[];
+  policies: PolicyDefinition[];
   results: PolicyResourceResult[];
+  inventory_source: string;
+  cost_basis: string;
+  snapshot_label: string;
 }
 
-export async function getPolicies(): Promise<PolicyEvaluation> {
-  return fetchApi<PolicyEvaluation>("/api/policies");
+export async function getPolicies(signal?: AbortSignal): Promise<PolicyEvaluation> {
+  return fetchApi<PolicyEvaluation>("/api/policies", signal);
 }
 
 export interface CostAnomaly {

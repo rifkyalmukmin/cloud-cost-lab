@@ -76,9 +76,15 @@ class MaxMonthlyCostPolicy(Policy):
                 "message": f"Staging resource cost ${cost:.2f}/month is unusually high (threshold: $200)",
                 "recommendation": "Review if resource sizing is appropriate for staging workload",
             }
+        if env not in ("development", "staging"):
+            return {
+                "status": "PASS",
+                "message": f"No per-resource cost limit is defined for {env or 'this'} environment",
+                "recommendation": None,
+            }
         return {
             "status": "PASS",
-            "message": f"Cost ${cost:.2f}/month within acceptable range",
+            "message": f"Estimated cost ${cost:.2f}/month is within the {env} limit",
             "recommendation": None,
         }
 
@@ -95,9 +101,21 @@ class NoPublicDatabasePolicy(Policy):
     def evaluate(self, resource: dict) -> dict:
         service = resource.get("service", "").lower()
         is_db = "sql" in service or "database" in service
-        public = resource.get("public_access", False)
+        public = resource.get("public_access")
 
-        if is_db and public:
+        if not is_db:
+            return {
+                "status": "PASS",
+                "message": "Not a database; policy does not apply",
+                "recommendation": None,
+            }
+        if public is None:
+            return {
+                "status": "WARNING",
+                "message": f"Network exposure of database '{resource.get('name')}' is not available in inventory data",
+                "recommendation": "Verify that the database has no public IP or authorized public networks",
+            }
+        if public:
             return {
                 "status": "VIOLATION",
                 "message": f"Database '{resource.get('name')}' is publicly accessible",
@@ -105,9 +123,14 @@ class NoPublicDatabasePolicy(Policy):
             }
         return {
             "status": "PASS",
-            "message": "Resource access configuration OK",
+            "message": "No public access recorded in inventory data",
             "recommendation": None,
         }
+
+
+HOURS_PER_WEEK = 168
+SCHEDULED_HOURS_PER_WEEK = 50  # weekdays 08:00-18:00
+OFF_HOURS_FRACTION = (HOURS_PER_WEEK - SCHEDULED_HOURS_PER_WEEK) / HOURS_PER_WEEK
 
 
 class DevResourceSchedulePolicy(Policy):
@@ -123,18 +146,30 @@ class DevResourceSchedulePolicy(Policy):
         env = resource.get("environment")
         service = resource.get("service", "").lower()
         is_compute = "compute" in service
-        scheduled = resource.get("scheduled", False)
 
-        if env == "development" and is_compute and not scheduled:
+        if env != "development" or not is_compute:
             return {
-                "status": "WARNING",
-                "message": f"Development VM '{resource.get('name')}' runs 24/7 without scheduling",
-                "recommendation": "Implement start/stop schedule (e.g., business hours only) to save ~60% on compute costs",
+                "status": "PASS",
+                "message": "Not a development VM; policy does not apply",
+                "recommendation": None,
             }
+        if resource.get("scheduled"):
+            return {
+                "status": "PASS",
+                "message": "Start/stop schedule recorded",
+                "recommendation": None,
+            }
+
+        saving = round(resource.get("monthly_cost", 0.0) * OFF_HOURS_FRACTION, 2)
         return {
-            "status": "PASS",
-            "message": "Resource scheduling OK",
-            "recommendation": None,
+            "status": "WARNING",
+            "message": f"Development VM '{resource.get('name')}' has no start/stop schedule recorded",
+            "recommendation": (
+                "Run only on weekdays 08:00-18:00 "
+                f"({SCHEDULED_HOURS_PER_WEEK} of {HOURS_PER_WEEK} hours per week). "
+                f"Estimated potential saving: ${saving:.2f}/month, assuming compute cost scales with running hours"
+            ),
+            "estimated_monthly_savings": saving,
         }
 
 

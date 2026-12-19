@@ -22,7 +22,7 @@ has no UI page), `/settings`, and an audit-log view (the API client has
 | `/forecast` | 30-day forecast with a range |
 | `/anomalies` | Detected cost anomalies |
 | `/budget` | Budgets, thresholds, status (creating a budget needs an API key) |
-| `/policies` | Policy results: PASS / WARNING / VIOLATION |
+| `/policies` | Read-only policy results: PASS / WARNING / VIOLATION counts per policy, findings per resource, estimated dev VM scheduling savings |
 
 ## Layout
 

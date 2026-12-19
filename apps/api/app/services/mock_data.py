@@ -175,6 +175,17 @@ RESOURCES: list[ResourceSeed] = [
     },
 ]
 
+# Synthetic governance attributes. Resources without an entry have no
+# observed value, and policies must treat the attribute as unknown.
+RESOURCE_GOVERNANCE: dict[str, dict[str, bool]] = {
+    "vm-prod-api-01": {"scheduled": False},
+    "vm-prod-api-02": {"scheduled": False},
+    "vm-dev-01": {"scheduled": False},
+    "vm-idle-01": {"scheduled": False},
+    "sql-prod-01": {"public_access": False},
+    "sql-staging-01": {"public_access": False},
+}
+
 # Base daily cost per resource (USD)
 BASE_DAILY_COSTS: dict[str, float] = {
     "vm-prod-api-01": 3.20,

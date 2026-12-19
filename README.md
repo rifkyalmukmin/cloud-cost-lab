@@ -164,6 +164,7 @@ docker compose up -d
 5. **Utilization** (`/utilization`) — Cost vs CPU scatter plot, pattern analysis
 6. **AI Advisor** (`POST /api/ai/ask`) — "Where can I save money?"
 7. **Savings** (`/savings`) — Potential vs realized, with the verification audit log
+8. **Policies** (`/policies`) — The unallocated idle VM violates the owner policy; both development VMs warn about a missing start/stop schedule with an estimated potential saving
 
 ## FinOps Workflow
 

@@ -132,6 +132,13 @@ class TestNoPublicDatabasePolicy:
         result = policy.evaluate(resource)
         assert result["status"] == "PASS"
 
+    def test_warning_when_database_exposure_unknown(self):
+        policy = NoPublicDatabasePolicy()
+        resource = {"name": "test-db", "service": "Cloud SQL"}
+        result = policy.evaluate(resource)
+        assert result["status"] == "WARNING"
+        assert "not available" in result["message"]
+
 
 class TestDevResourceSchedulePolicy:
     def test_warning_dev_compute_unscheduled(self):
@@ -157,6 +164,26 @@ class TestDevResourceSchedulePolicy:
         resource = {"name": "test-vm", "environment": "production", "service": "Compute Engine", "scheduled": False}
         result = policy.evaluate(resource)
         assert result["status"] == "PASS"
+
+    def test_estimates_off_hours_saving(self):
+        policy = DevResourceSchedulePolicy()
+        resource = {
+            "name": "test-vm",
+            "environment": "development",
+            "service": "Compute Engine",
+            "scheduled": False,
+            "monthly_cost": 168.0,
+        }
+        result = policy.evaluate(resource)
+        assert result["status"] == "WARNING"
+        assert result["estimated_monthly_savings"] == 118.0
+        assert "Estimated potential saving" in result["recommendation"]
+
+    def test_unknown_schedule_is_flagged(self):
+        policy = DevResourceSchedulePolicy()
+        resource = {"name": "test-vm", "environment": "development", "service": "Compute Engine"}
+        result = policy.evaluate(resource)
+        assert result["status"] == "WARNING"
 
 
 class TestPolicyService:
@@ -190,6 +217,40 @@ class TestPolicyService:
         for r in results:
             assert "resource_id" in r
             assert "policy_results" in r
+
+    def test_demo_counts_are_consistent(self, service):
+        result = service.evaluate_policies()
+        summary = result["summary"]
+        assert summary["violations"] == 1
+        assert summary["warnings"] == 2
+        assert summary["passed"] == 37
+        assert summary["passed"] + summary["warnings"] + summary["violations"] == (
+            summary["total_resources"] * summary["total_policies"]
+        )
+        for policy in result["policies"]:
+            assert policy["passed"] + policy["warnings"] + policy["violations"] == summary["total_resources"]
+
+    def test_demo_schedule_savings(self, service):
+        result = service.evaluate_policies()
+        checks = {
+            r["resource_id"]: check
+            for r in result["results"]
+            for check in r["policy_results"]
+            if check["policy"] == "DEV_RESOURCE_SCHEDULE" and check["status"] == "WARNING"
+        }
+        assert set(checks) == {"vm-dev-01", "vm-idle-01"}
+        assert checks["vm-dev-01"]["estimated_monthly_savings"] == 33.71
+        assert checks["vm-idle-01"]["estimated_monthly_savings"] == 16.86
+        assert result["summary"]["estimated_monthly_savings"] == 50.57
+
+    def test_demo_databases_use_recorded_exposure(self, service):
+        result = service.evaluate_policies()
+        for r in result["results"]:
+            if r["service"] != "Cloud SQL":
+                continue
+            check = next(c for c in r["policy_results"] if c["policy"] == "NO_PUBLIC_DATABASE")
+            assert check["status"] == "PASS"
+            assert "recorded" in check["message"]
 
 
 class TestPolicyAPI:
