@@ -16,17 +16,14 @@ import type { CostByDimension } from "@/lib/api";
 interface BreakdownChartProps {
   title: string;
   data: CostByDimension[] | null;
+  currency?: string;
   loading?: boolean;
   error?: boolean;
 }
 
 const COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#d97706"];
 
-function formatCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
-}
-
-export function BreakdownChart({ title, data, loading, error }: BreakdownChartProps) {
+export function BreakdownChart({ title, data, currency = "USD", loading, error }: BreakdownChartProps) {
   if (loading) {
     return (
       <Card>
@@ -70,6 +67,8 @@ export function BreakdownChart({ title, data, loading, error }: BreakdownChartPr
     );
   }
 
+  const money = new Intl.NumberFormat("en-US", { style: "currency", currency });
+  const axis = new Intl.NumberFormat("en-US", { style: "currency", currency, notation: "compact" });
   return (
     <Card>
       <CardHeader>
@@ -84,7 +83,7 @@ export function BreakdownChart({ title, data, loading, error }: BreakdownChartPr
           >
             <XAxis
               type="number"
-              tickFormatter={(v) => `$${v}`}
+              tickFormatter={axis.format}
               tick={{ fontSize: 12 }}
               tickLine={false}
               axisLine={false}
@@ -98,7 +97,7 @@ export function BreakdownChart({ title, data, loading, error }: BreakdownChartPr
               width={140}
             />
             <Tooltip
-              formatter={(value) => [formatCurrency(Number(value)), "Cost"]}
+              formatter={(value) => [money.format(Number(value)), "Net cost"]}
               contentStyle={{
                 borderRadius: "8px",
                 border: "1px solid hsl(var(--border))",
@@ -114,16 +113,16 @@ export function BreakdownChart({ title, data, loading, error }: BreakdownChartPr
         </ResponsiveContainer>
         <div className="mt-3 space-y-1">
           {data.map((item, index) => (
-            <div key={item.value} className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-2">
+            <div key={item.value} className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+              <div className="flex min-w-0 items-center gap-2">
                 <div
                   className="w-3 h-3 rounded-sm"
                   style={{ backgroundColor: COLORS[index % COLORS.length] }}
                 />
-                <span className="text-muted-foreground">{item.value}</span>
+                <span className="break-words text-muted-foreground">{item.value}</span>
               </div>
               <span className="font-medium">
-                {formatCurrency(item.net_cost)} ({item.percentage}%)
+                {money.format(item.net_cost)} ({item.percentage}%)
               </span>
             </div>
           ))}

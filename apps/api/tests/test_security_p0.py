@@ -75,6 +75,7 @@ class TestStrictReadAuthentication:
         "path",
         [
             "/api/cost",
+            "/api/cost/explore",
             "/api/resources",
             "/api/utilization",
             "/api/recommendations",

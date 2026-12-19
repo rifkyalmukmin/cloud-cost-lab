@@ -67,9 +67,10 @@ export interface CostExplorerResponse {
   previous_days_with_data: number;
   total_cost: number;
   previous_period_cost: number;
+  change_amount: number | null;
   change_percent: number | null;
-  average_daily_cost: number;
-  previous_average_daily_cost: number;
+  average_daily_cost: number | null;
+  previous_average_daily_cost: number | null;
   currency: string;
   filters: CostExplorerFilters;
   options: CostExplorerOptions;
@@ -184,7 +185,10 @@ export async function getFinOpsScore(): Promise<FinOpsScore> {
   return fetchApi<FinOpsScore>("/api/finops-score");
 }
 
-export async function getCostExplorer(query: CostExplorerQuery = {}): Promise<CostExplorerResponse> {
+export async function getCostExplorer(
+  query: CostExplorerQuery = {},
+  signal?: AbortSignal,
+): Promise<CostExplorerResponse> {
   const search = new URLSearchParams();
   if (query.start_date) search.set("start_date", query.start_date);
   if (query.end_date) search.set("end_date", query.end_date);
@@ -192,7 +196,7 @@ export async function getCostExplorer(query: CostExplorerQuery = {}): Promise<Co
   if (query.project) search.set("project", query.project);
   if (query.environment) search.set("environment", query.environment);
   const qs = search.toString();
-  return fetchApi<CostExplorerResponse>(`/api/cost/explore${qs ? `?${qs}` : ""}`);
+  return fetchApi<CostExplorerResponse>(`/api/cost/explore${qs ? `?${qs}` : ""}`, signal);
 }
 
 // Resources
@@ -753,13 +757,19 @@ export interface AnomalyResponse {
   period_start?: string;
   period_end?: string;
   lookback_days?: number;
+  days_with_data?: number;
+  snapshot_label?: string;
   method?: string;
   threshold?: string;
   total_anomalies?: number;
 }
 
-export async function getAnomalies(): Promise<AnomalyResponse> {
-  return fetchApi<AnomalyResponse>("/api/anomalies");
+export async function getAnomalies(
+  lookbackDays = 30,
+  signal?: AbortSignal,
+): Promise<AnomalyResponse> {
+  const query = new URLSearchParams({ lookback_days: String(lookbackDays) });
+  return fetchApi<AnomalyResponse>(`/api/anomalies?${query}`, signal);
 }
 
 export async function askAdvisor(question: string): Promise<AdvisorAnswer> {

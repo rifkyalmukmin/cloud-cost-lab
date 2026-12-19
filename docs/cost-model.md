@@ -64,6 +64,20 @@ Returns monthly summary:
 - currency
 - data_freshness
 
+### GET /api/cost/explore
+The Cost Explorer returns filtered net spend, daily costs, three breakdowns and a comparison in one response. For example:
+
+```text
+/api/cost/explore?start_date=2026-08-15&end_date=2026-08-26&service=Compute%20Engine&project=cloud-cost-lab-prod&environment=production
+```
+
+- Dates are inclusive, defaulting to 30 days ending on the API reference date. Inverted windows and windows over 90 days return HTTP 422.
+- Service and project accept names or IDs. Filters are combined with AND and applied to **both** periods. Missing environments are `UNALLOCATED`. Dropdown choices come from the selected dates before applying filters.
+- The preceding window ends the day before the selected start and has the same length. For 15–26 August, the comparison is 3–14 August. This differs from the Overview's month-to-date comparison.
+- `change_amount` is selected net spend minus previous net spend. `change_percent` divides this difference by the previous net spend and is `null` for a nonpositive baseline. Different currencies cannot be combined.
+- Totals use available matching records before daily display rounding. Averages use days with matches. Both changes are `null` if either window lacks matching records for any date: missing history is not a zero-cost day.
+- The comparison reads the same stored aggregates or cached billing records as the trend. Changing filters never triggers a separate historical BigQuery scan. The demo has 90 days of data; the live provider loads 30 days by default. A longer comparison requires more loaded history.
+
 ### GET /api/cost/trend
 Returns daily cost time series for a given range (default: 30 days).
 
@@ -106,15 +120,14 @@ One recommendation wins per resource. The total is that evidence, not a percenta
 
 ## Cost Dimensions
 
-All endpoints support filtering by:
+The explorer supports filtering by:
 - start_date / end_date
 - service
 - project
 - environment
-- region (future)
 
 Grouping dimensions:
 - Service
 - Project
 - Environment
-- Date (daily/weekly/monthly)
+- Date (daily)

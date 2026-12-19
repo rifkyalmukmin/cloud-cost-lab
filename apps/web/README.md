@@ -14,7 +14,7 @@ has no UI page), `/settings`, and an audit-log view (the API client has
 | Route | Content |
 | --- | --- |
 | `/` | Overview: cost summary cards (MoM, projected month-end), daily trend, breakdowns, potential savings estimate |
-| `/cost` | Cost Explorer: filters, daily/weekly/monthly switch, breakdown tables, pagination |
+| `/cost` | Cost Explorer: date, service, project and environment filters; previous-window comparison, daily trend and breakdown charts |
 | `/resources`, `/resources/[resource_id]` | Inventory with monthly cost and utilization; detail page per resource |
 | `/utilization` | Per-resource utilization signals and cost-vs-utilization scatter |
 | `/recommendations`, `/recommendations/[id]` | List with "run engine" (API key); detail with evidence, savings, risk, priority and approve / reject / implement / verify (API key) |

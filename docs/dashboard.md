@@ -10,7 +10,9 @@ The cost dashboard provides a visual interface for monitoring GCP cloud costs. I
 Main dashboard showing all cost metrics at a glance.
 
 ### `/cost` — Cost Explorer
-Detailed cost analysis view (same layout, will be extended in future phases with filters).
+Select a 7-, 30-, or 90-day preset, month to date, or apply a custom range of up to 90 days. Service, project and environment filters update both periods and all charts together. **Clear filters** keeps the selected dates. The comparison uses the immediately preceding window of equal length, not the previous calendar month.
+
+Try **Compute Engine**, **Cloud Cost Lab Production** and **production** in the default demo. Compare the net cost cards with the three breakdowns. Then switch to 90 days: the demo has no earlier records, so the previous total and change display `—`. See [comparison rules](cost-model.md#get-apicostexplore).
 
 ## Components
 
@@ -18,7 +20,7 @@ Detailed cost analysis view (same layout, will be extended in future phases with
 Displays a single metric (current month, previous month, MoM change, projected cost, potential savings) with loading, error, and success states.
 
 ### CostTrendChart
-Area chart showing daily cost over the last 30 days. Uses recharts with a gradient fill.
+Area chart showing daily net cost for the selected window (30 days on Overview). Uses Recharts with a gradient fill.
 
 ### BreakdownChart (ServiceCostChart, ProjectCostChart, EnvironmentCostChart)
 Horizontal bar charts showing cost distribution by dimension. Each includes a legend with percentages.
@@ -55,6 +57,8 @@ All data is fetched client-side using the `lib/api.ts` module. The API base URL 
 
 | Dashboard Section | API Endpoint |
 |-------------------|-------------|
+| Cost Explorer totals, filters, trend and breakdowns | `GET /api/cost/explore` |
+| Cost Explorer data freshness | `GET /data-freshness` |
 | Current Month / Previous Month / MoM | `GET /api/cost` |
 | Daily Cost Trend | `GET /api/cost/trend` |
 | Cost by Service | `GET /api/cost/by-service` |

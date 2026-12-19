@@ -16,6 +16,7 @@ import { formatIsoDate } from "@/lib/dates";
 
 interface CostTrendChartProps {
   data: DailyCost[] | null;
+  currency?: string;
   loading?: boolean;
   error?: boolean;
 }
@@ -24,11 +25,7 @@ function formatDate(dateStr: string): string {
   return formatIsoDate(dateStr);
 }
 
-function formatCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
-}
-
-export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
+export function CostTrendChart({ data, currency = "USD", loading, error }: CostTrendChartProps) {
   if (loading) {
     return (
       <Card>
@@ -72,6 +69,8 @@ export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
     );
   }
 
+  const money = new Intl.NumberFormat("en-US", { style: "currency", currency });
+  const axis = new Intl.NumberFormat("en-US", { style: "currency", currency, notation: "compact" });
   return (
     <Card>
       <CardHeader>
@@ -95,14 +94,14 @@ export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
               axisLine={false}
             />
             <YAxis
-              tickFormatter={(v) => `$${v}`}
+              tickFormatter={axis.format}
               tick={{ fontSize: 12 }}
               tickLine={false}
               axisLine={false}
-              width={50}
+              width={70}
             />
             <Tooltip
-              formatter={(value) => [formatCurrency(Number(value)), "Cost"]}
+              formatter={(value) => [money.format(Number(value)), "Net cost"]}
               labelFormatter={(label) => formatDate(String(label))}
               contentStyle={{
                 borderRadius: "8px",
@@ -113,6 +112,7 @@ export function CostTrendChart({ data, loading, error }: CostTrendChartProps) {
             <Area
               type="monotone"
               dataKey="net_cost"
+              dot={data.length === 1}
               stroke="#2563eb"
               strokeWidth={2}
               fill="url(#costGradient)"

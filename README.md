@@ -158,7 +158,7 @@ docker compose up -d
 ### Demo Flow (5 minutes)
 
 1. **Overview** (`/`) — Monthly cost, MoM change, projected cost, potential savings
-2. **Cost Explorer** (`/cost`) — Daily trend chart, service/project/environment breakdown
+2. **Cost Explorer** (`/cost`) and **Anomalies** (`/anomalies`) — Find the 15 August demo spike, then compare observed net cost with the rolling baseline and inspect the highest-cost dimensions
 3. **Resources** (`/resources`) — 8 resources with utilization bars, click for detail
 4. **Recommendations** (`/recommendations`) — Prioritized optimization cards with evidence
 5. **Utilization** (`/utilization`) — Cost vs CPU scatter plot, pattern analysis

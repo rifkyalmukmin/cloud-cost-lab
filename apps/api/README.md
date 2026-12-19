@@ -51,8 +51,9 @@ GET  /api/reliability                     SLI/SLO status
 GET  /api/alerts                          in-process alert evaluation
 
 # cost
-GET  /api/cost                            paginated cost records + filtered summary
-GET  /api/cost/trend                      daily / weekly / monthly buckets
+GET  /api/cost                            month-to-date summary
+GET  /api/cost/explore                    filtered totals, preceding window, daily trend and breakdowns
+GET  /api/cost/trend                      daily buckets
 GET  /api/cost/by-service | by-project | by-environment
 
 # resources & utilization
@@ -81,8 +82,9 @@ GET  /api/ai/status
 POST /api/ai/advisor
 ```
 
-`/api/cost` routes share the filters `start_date`, `end_date` (default: data
-bounds), `project_id`, `service`, `environment`, `region`, `resource_id`.
+`/api/cost/explore` accepts `start_date`, `end_date` (inclusive, 30 days by default,
+90 maximum), `project`, `service` and `environment`. The comparison uses the same
+filters on the previous window of equal length. See [cost model](../../docs/cost-model.md).
 Recommendation lists filter by `status`, `rule_id`, `risk`, `priority`,
 `resource_id`, `project_id` and sort by `priority | savings | recent`.
 

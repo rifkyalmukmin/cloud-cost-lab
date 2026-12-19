@@ -38,7 +38,7 @@ Navigate: `/cost`
 - Cost by project (production highest)
 - Cost by environment (production > staging > dev)
 
-**Say:** "The cost explorer shows where money goes. Compute Engine is 65% of spend, production is 70%. The trend shows a spike on the 15th — that's an anomaly we'll investigate."
+**Say:** "The Cost Explorer shows where spend goes. The trend shows a spike on 15 August. Open `/anomalies` and keep the 30-day window to compare observed net cost with the 14-day baseline. Start with the highest-cost service and project on that date; their ranking is a lead, not a confirmed cause."
 
 ---
 

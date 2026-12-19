@@ -6,9 +6,11 @@ Detects unexpected cost increases using rolling average and z-score.
 from datetime import date, timedelta
 from typing import Optional
 
-from app.clock import reference_today
+from app.clock import reference_today, snapshot_label
 from app.services.cost_service import cost_service
-from app.services.mock_data import generate_cost_records
+
+BASELINE_DAYS = 14
+Z_SCORE_THRESHOLD = 2.0
 
 
 class AnomalyService:
@@ -22,17 +24,26 @@ class AnomalyService:
         start = ref - timedelta(days=lookback_days - 1)
 
         trend = cost_service.get_trend(start, ref)
-
-        if not trend["daily_costs"] or len(trend["daily_costs"]) < 7:
+        daily_costs = trend["daily_costs"]
+        period = {
+            "period_start": start.isoformat(),
+            "period_end": ref.isoformat(),
+            "lookback_days": lookback_days,
+            "days_with_data": len(daily_costs),
+            "snapshot_label": snapshot_label(),
+            "method": "z-score (rolling average baseline)",
+            "threshold": f"z-score > {Z_SCORE_THRESHOLD}",
+        }
+        if len(daily_costs) <= BASELINE_DAYS:
             return {
-                "error": "Insufficient data for anomaly detection (need at least 7 days)",
+                **period,
+                "error": f"Need at least {BASELINE_DAYS + 1} days with billing data to check for anomalies.",
                 "anomalies": [],
+                "total_anomalies": 0,
             }
 
-        daily_costs = trend["daily_costs"]
-
         # Calculate rolling average and standard deviation
-        window = min(14, len(daily_costs))
+        window = BASELINE_DAYS
         anomalies = []
 
         for i in range(window, len(daily_costs)):
@@ -48,8 +59,7 @@ class AnomalyService:
             else:
                 z_score = (current_cost - avg) / std_dev
 
-            # Detect anomaly if z-score > 2.0 (95% confidence)
-            if z_score > 2.0:
+            if z_score > Z_SCORE_THRESHOLD:
                 difference = current_cost - avg
                 percentage_change = (difference / avg * 100) if avg > 0 else 0
 
@@ -57,7 +67,7 @@ class AnomalyService:
 
                 # Get details by service/project/resource
                 anomaly_date = date.fromisoformat(daily_costs[i]["date"])
-                cost_records = generate_cost_records(anomaly_date, anomaly_date)
+                cost_records = cost_service.get_attribution_rows(anomaly_date)
 
                 # Find top contributors to the spike
                 resource_costs = {}
@@ -65,13 +75,16 @@ class AnomalyService:
                 project_costs = {}
 
                 for record in cost_records:
-                    rid = record["resource_id"]
-                    service = record["service_name"]
-                    project = record["project_name"]
-
-                    resource_costs[rid] = resource_costs.get(rid, 0) + record["net_cost"]
-                    service_costs[service] = service_costs.get(service, 0) + record["net_cost"]
-                    project_costs[project] = project_costs.get(project, 0) + record["net_cost"]
+                    rid = record.get("resource_id")
+                    service = record.get("service_name") or record.get("service_id")
+                    project = record.get("project_name") or record.get("project_id")
+                    net_cost = record["net_cost"]
+                    if rid:
+                        resource_costs[rid] = resource_costs.get(rid, 0) + net_cost
+                    if service:
+                        service_costs[service] = service_costs.get(service, 0) + net_cost
+                    if project:
+                        project_costs[project] = project_costs.get(project, 0) + net_cost
 
                 top_resource = max(resource_costs.items(), key=lambda x: x[1]) if resource_costs else ("", 0)
                 top_service = max(service_costs.items(), key=lambda x: x[1]) if service_costs else ("", 0)
@@ -95,11 +108,7 @@ class AnomalyService:
                 })
 
         return {
-            "period_start": start.isoformat(),
-            "period_end": ref.isoformat(),
-            "lookback_days": lookback_days,
-            "method": "z-score (rolling average baseline)",
-            "threshold": "z-score > 2.0",
+            **period,
             "anomalies": anomalies,
             "total_anomalies": len(anomalies),
         }
